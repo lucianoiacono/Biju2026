@@ -1,0 +1,17 @@
+C:\Users\Lucho\Source\Repos\Biju2026\Biju2026.Repositorio\bin\Debug\net10.0\Biju2026.Repositorio.deps.json
+C:\Users\Lucho\Source\Repos\Biju2026\Biju2026.Repositorio\bin\Debug\net10.0\Biju2026.Repositorio.dll
+C:\Users\Lucho\Source\Repos\Biju2026\Biju2026.Repositorio\bin\Debug\net10.0\Biju2026.Repositorio.pdb
+C:\Users\Lucho\Source\Repos\Biju2026\Biju2026.Repositorio\bin\Debug\net10.0\Biju2026.BD.dll
+C:\Users\Lucho\Source\Repos\Biju2026\Biju2026.Repositorio\bin\Debug\net10.0\Biju2026.Shared.dll
+C:\Users\Lucho\Source\Repos\Biju2026\Biju2026.Repositorio\bin\Debug\net10.0\Biju2026.BD.pdb
+C:\Users\Lucho\Source\Repos\Biju2026\Biju2026.Repositorio\bin\Debug\net10.0\Biju2026.Shared.pdb
+C:\Users\Lucho\Source\Repos\Biju2026\Biju2026.Repositorio\obj\Debug\net10.0\Biju2026.Repositorio.csproj.AssemblyReference.cache
+C:\Users\Lucho\Source\Repos\Biju2026\Biju2026.Repositorio\obj\Debug\net10.0\Biju2026.Repositorio.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\Lucho\Source\Repos\Biju2026\Biju2026.Repositorio\obj\Debug\net10.0\Biju2026.Repositorio.AssemblyInfoInputs.cache
+C:\Users\Lucho\Source\Repos\Biju2026\Biju2026.Repositorio\obj\Debug\net10.0\Biju2026.Repositorio.AssemblyInfo.cs
+C:\Users\Lucho\Source\Repos\Biju2026\Biju2026.Repositorio\obj\Debug\net10.0\Biju2026.Repositorio.csproj.CoreCompileInputs.cache
+C:\Users\Lucho\Source\Repos\Biju2026\Biju2026.Repositorio\obj\Debug\net10.0\Biju2026.08394C6E.Up2Date
+C:\Users\Lucho\Source\Repos\Biju2026\Biju2026.Repositorio\obj\Debug\net10.0\Biju2026.Repositorio.dll
+C:\Users\Lucho\Source\Repos\Biju2026\Biju2026.Repositorio\obj\Debug\net10.0\refint\Biju2026.Repositorio.dll
+C:\Users\Lucho\Source\Repos\Biju2026\Biju2026.Repositorio\obj\Debug\net10.0\Biju2026.Repositorio.pdb
+C:\Users\Lucho\Source\Repos\Biju2026\Biju2026.Repositorio\obj\Debug\net10.0\ref\Biju2026.Repositorio.dll
