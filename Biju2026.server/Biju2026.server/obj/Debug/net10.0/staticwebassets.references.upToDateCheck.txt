@@ -1,1 +1,5 @@
 C:\Users\Lucho\Source\Repos\Biju2026\Biju2026.server\Biju2026.server.Client\obj\Debug\net10.0\staticwebassets.build.json
+C:\Users\Lucho\Source\Repos\Biju2026\Biju2026.server\Biju2026.server.Client\obj\Debug\net10.0\staticwebassets.build.json
+C:\Users\Lucho\Source\Repos\Biju2026\Biju2026.server\Biju2026.server.Client\obj\Debug\net10.0\staticwebassets.build.json
+C:\Users\Lucho\Source\Repos\Biju2026\Biju2026.server\Biju2026.server.Client\obj\Debug\net10.0\staticwebassets.build.json
+C:\Users\Lucho\Source\Repos\Biju2026\Biju2026.server\Biju2026.server.Client\obj\Debug\net10.0\staticwebassets.build.json

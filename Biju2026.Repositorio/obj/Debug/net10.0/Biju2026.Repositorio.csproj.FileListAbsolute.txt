@@ -15,3 +15,4 @@ C:\Users\Lucho\Source\Repos\Biju2026\Biju2026.Repositorio\obj\Debug\net10.0\Biju
 C:\Users\Lucho\Source\Repos\Biju2026\Biju2026.Repositorio\obj\Debug\net10.0\refint\Biju2026.Repositorio.dll
 C:\Users\Lucho\Source\Repos\Biju2026\Biju2026.Repositorio\obj\Debug\net10.0\Biju2026.Repositorio.pdb
 C:\Users\Lucho\Source\Repos\Biju2026\Biju2026.Repositorio\obj\Debug\net10.0\ref\Biju2026.Repositorio.dll
+C:\Users\Lucho\Source\Repos\Biju2026\Biju2026.Repositorio\obj\Debug\net10.0\Biju2026.Repositorio.sourcelink.json

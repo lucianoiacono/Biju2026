@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Biju2026.BD")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+fbe3616cec3d0b7411d94668db5b27a33ce9f904")]
 [assembly: System.Reflection.AssemblyProductAttribute("Biju2026.BD")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Biju2026.BD")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

@@ -15,3 +15,4 @@ C:\Users\Lucho\Source\Repos\Biju2026\Biju2026.BD\obj\Debug\net10.0\refint\Biju20
 C:\Users\Lucho\Source\Repos\Biju2026\Biju2026.BD\obj\Debug\net10.0\Biju2026.BD.pdb
 C:\Users\Lucho\Source\Repos\Biju2026\Biju2026.BD\obj\Debug\net10.0\Biju2026.BD.genruntimeconfig.cache
 C:\Users\Lucho\Source\Repos\Biju2026\Biju2026.BD\obj\Debug\net10.0\ref\Biju2026.BD.dll
+C:\Users\Lucho\Source\Repos\Biju2026\Biju2026.BD\obj\Debug\net10.0\Biju2026.BD.sourcelink.json
