@@ -238,3 +238,8 @@ C:\Users\Lucho\Source\Repos\Biju2026\Biju2026.server\Biju2026.server\obj\Debug\n
 C:\Users\Lucho\Source\Repos\Biju2026\Biju2026.server\Biju2026.server\obj\Debug\net10.0\ref\Biju2026.server.dll
 C:\Users\Lucho\Source\Repos\Biju2026\Biju2026.server\Biju2026.server\obj\Debug\net10.0\Biju2026.server.sourcelink.json
 C:\Users\Lucho\Source\Repos\Biju2026\Biju2026.server\Biju2026.server\bin\Debug\net10.0\Microsoft.AspNetCore.Diagnostics.EntityFrameworkCore.dll
+C:\Users\Lucho\Source\Repos\Biju2026\Biju2026.server\Biju2026.server\bin\Debug\net10.0\Microsoft.OpenApi.dll
+C:\Users\Lucho\Source\Repos\Biju2026\Biju2026.server\Biju2026.server\bin\Debug\net10.0\Swashbuckle.AspNetCore.Swagger.dll
+C:\Users\Lucho\Source\Repos\Biju2026\Biju2026.server\Biju2026.server\bin\Debug\net10.0\Swashbuckle.AspNetCore.SwaggerGen.dll
+C:\Users\Lucho\Source\Repos\Biju2026\Biju2026.server\Biju2026.server\bin\Debug\net10.0\Swashbuckle.AspNetCore.SwaggerUI.dll
+C:\Users\Lucho\Source\Repos\Biju2026\Biju2026.server\Biju2026.server\obj\Debug\net10.0\Biju2026.server.MvcApplicationPartsAssemblyInfo.cs
