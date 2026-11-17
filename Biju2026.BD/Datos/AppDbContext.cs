@@ -16,6 +16,8 @@ namespace Biju2026.BD.Datos
         public AppDbContext(DbContextOptions options) : base(options)
         {
         }
-
+        protected AppDbContext()
+        {
+        }
     }
 }

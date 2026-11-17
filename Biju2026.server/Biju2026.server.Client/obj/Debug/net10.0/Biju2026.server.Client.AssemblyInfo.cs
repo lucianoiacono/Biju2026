@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Biju2026.server.Client")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+5d340a310addd9020c002c32717e43ecda02df51")]
 [assembly: System.Reflection.AssemblyProductAttribute("Biju2026.server.Client")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Biju2026.server.Client")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

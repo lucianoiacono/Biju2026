@@ -1,0 +1,352 @@
+﻿@page "/nueva-venta"
+@using Biju2026.Shared.DTO
+@using Biju2026.Servicios.servicioHTTP
+
+@inject IHttpServicio Http
+@inject NavigationManager NavManager
+
+<h3>Registrar Nueva Venta</h3>
+
+@if (!string.IsNullOrEmpty(mensajeExito))
+{
+    <div @key="versionMensaje" class="alert alert-success toast-exito">@mensajeExito</div>
+}
+
+@if (cargando)
+{
+    <p><em>Cargando datos...</em></p>
+}
+else
+{
+    <div class="row">
+        <!-- Columna Izquierda: Formulario -->
+        <div class="col-md-6">
+
+            <div class="mb-3">
+                <label>Cliente:</label>
+                <select class="form-control" @bind="nuevaVenta.ClienteId">
+                    <option value="0">-- Seleccione un Cliente --</option>
+                    @foreach (var cliente in listaClientes)
+                    {
+                        <option value="@cliente.Id">@cliente.Nombre @cliente.Apellido</option>
+                    }
+                </select>
+            </div>
+
+            <hr />
+            <h5>Agregar Productos</h5>
+
+            <div class="mb-3">
+                <label>Buscar (nombre o categoría):</label>
+                <input class="form-control" placeholder="Ej: cadena, aros..."
+                       @bind="busqueda" @bind:event="oninput" />
+            </div>
+
+            <div class="mb-3">
+                <label>Producto:</label>
+                <select class="form-control" @bind="productoTempId">
+                    <option value="0">-- Seleccione un Producto --</option>
+                    @foreach (var prod in ProductosFiltrados)
+                    {
+                        <option value="@prod.Id">@prod.Nombre (Stock: @StockDisponible(prod))</option>
+                    }
+                </select>
+
+
+
+            </div>
+            @if (ProductoSeleccionado?.ImagenUrl is { Length: > 0 } url)
+            {
+                <div class="mb-3 text-center">
+                    <img src="@url" alt="@ProductoSeleccionado.Nombre" class="foto-previa" />
+                </div>
+            }
+
+            <div class="mb-3">
+                <label>Cantidad:</label>
+                <input type="number" class="form-control" @bind="cantidadTemp" min="1" />
+            </div>
+
+            <button class="btn btn-secondary mb-3" @onclick="AgregarRenglon">Agregar al Detalle</button>
+
+        </div>
+
+        <!-- Columna Derecha: Resumen de la Venta -->
+        <div class="col-md-6">
+            <h5>Resumen de Venta</h5>
+            <div class="table-responsive">
+                <table class="table table-bordered align-middle">
+                <thead>
+                    <tr>
+                        <th>Producto</th>
+                        <th>Cantidad</th>
+                        <th>Precio</th>
+                        <th>Subtotal</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var detalle in nuevaVenta.Detalles)
+                    {
+                        <tr>
+                                <td>
+                                    <td>
+                                        <div class="d-flex align-items-center gap-2">
+                                            @if (!string.IsNullOrEmpty(ImagenProducto(detalle.ProductoId)))
+                                            {
+                                                <img src="@ImagenProducto(detalle.ProductoId)" alt="" class="foto-detalle" />
+                                            }
+                                            <span>@NombreProducto(detalle.ProductoId)</span>
+                                        </div>
+                                    </td>
+                                </td>
+                            <td>@detalle.Cantidad</td>
+                            <td>$@detalle.PrecioUnitario</td>
+                            <td>$@(detalle.Cantidad * detalle.PrecioUnitario)</td>
+                                <td class="text-nowrap">
+                                    <button class="btn btn-sm btn-outline-secondary" @onclick="() => Restar(detalle)">−</button>
+                                    <button class="btn btn-sm btn-outline-secondary" @onclick="() => Sumar(detalle)">+</button>
+                                    <button class="btn btn-sm btn-outline-danger" @onclick="() => Quitar(detalle)">✕</button>
+                                </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            </div>
+            <h4 class="text-end">Total: $@nuevaVenta.MontoTotal</h4>
+            <div class="mb-3">
+                <label>Monto cobrado ahora:</label>
+                <div class="input-group">
+                    <input type="number" class="form-control" min="0"
+                           @bind="nuevaVenta.MontoAbonado" @bind:after="AbonadoModificado" />
+                    <button class="btn btn-secondary" type="button" @onclick="PagoTotal">Pago total</button>
+                </div>
+
+                @if (nuevaVenta.MontoTotal - nuevaVenta.MontoAbonado > 0)
+                {
+                    <div class="alert alert-warning mt-2 mb-0 py-2">
+                        Pago parcial (seña). <b>Saldo pendiente: $@(nuevaVenta.MontoTotal - nuevaVenta.MontoAbonado)</b>
+                    </div>
+                }
+            </div>
+
+            <div class="mb-3">
+                <label>Medio de Pago:</label>
+                <select class="form-control" @bind="nuevaVenta.MedioPago">
+                    <option value="Efectivo">Efectivo</option>
+                    <option value="Transferencia">Transferencia</option>
+                    <option value="Mercado Pago">Mercado Pago</option>
+                </select>
+
+            </div>
+
+            <button class="btn btn-success w-100" @onclick="GuardarVenta">Confirmar Venta</button>
+            <p class="text-danger mt-2">@mensajeError</p>
+        </div>
+    </div>
+}
+
+@code {
+    // 1. Variables de estado
+    bool cargando = true;
+    bool abonadoManual = false; // true cuando la socia edita el monto (seña)
+    string mensajeError = "";
+    string mensajeExito = "";
+    int versionMensaje = 0; // evita que un timer viejo borre un cartel nuevo
+
+    // 2. El DTO que vamos a enviar a la API
+    VentaCreacionDTO nuevaVenta = new VentaCreacionDTO();
+
+    // 3. Listas para llenar los <select>
+    List<ClienteDTO> listaClientes = new List<ClienteDTO>();
+    List<ProductoDTO> listaProductos = new List<ProductoDTO>();
+
+    // 4. Variables temporales
+    int productoTempId = 0;
+    int cantidadTemp = 1;
+    string busqueda = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        var resClientes = await Http.GetAsync<List<ClienteDTO>>("api/Clientes");
+        if (!resClientes.Error) listaClientes = resClientes.Respuesta ?? new List<ClienteDTO>();
+
+        await CargarProductos();
+
+        nuevaVenta.MedioPago = "Efectivo";
+        cargando = false;
+    }
+
+    async Task CargarProductos()
+    {
+        var resProductos = await Http.GetAsync<List<ProductoDTO>>("api/Productos");
+        if (!resProductos.Error) listaProductos = resProductos.Respuesta ?? new List<ProductoDTO>();
+    }
+
+    // ---------- Ayudas ----------
+
+    // Stock real menos lo que ya está cargado en el detalle
+    int StockDisponible(ProductoDTO prod)
+    {
+        int enDetalle = nuevaVenta.Detalles
+            .Where(d => d.ProductoId == prod.Id)
+            .Sum(d => d.Cantidad);
+        return prod.Stock - enDetalle;
+    }
+
+    // Productos que coinciden con la búsqueda y todavía tienen stock disponible
+    IEnumerable<ProductoDTO> ProductosFiltrados =>
+        listaProductos.Where(p => 
+            p.Activo &&
+            StockDisponible(p) > 0 &&
+            (string.IsNullOrWhiteSpace(busqueda) ||
+             (p.Nombre ?? "").Contains(busqueda, StringComparison.OrdinalIgnoreCase) ||
+             $"{p.Categoria}".Contains(busqueda, StringComparison.OrdinalIgnoreCase)));
+
+    string NombreProducto(int id) =>
+        listaProductos.FirstOrDefault(p => p.Id == id)?.Nombre ?? $"#{id}";
+
+    string? ImagenProducto(int id) =>
+        listaProductos.FirstOrDefault(p => p.Id == id)?.ImagenUrl;
+
+    ProductoDTO? ProductoSeleccionado =>
+        listaProductos.FirstOrDefault(p => p.Id == productoTempId);
+
+    void RecalcularTotal()
+    {
+        nuevaVenta.MontoTotal = nuevaVenta.Detalles.Sum(d => d.Cantidad * d.PrecioUnitario);
+
+        if (!abonadoManual || nuevaVenta.MontoAbonado > nuevaVenta.MontoTotal)
+            nuevaVenta.MontoAbonado = nuevaVenta.MontoTotal; // pago exacto por defecto
+    }
+    void AbonadoModificado()
+    {
+        abonadoManual = true;
+        if (nuevaVenta.MontoAbonado > nuevaVenta.MontoTotal) nuevaVenta.MontoAbonado = nuevaVenta.MontoTotal;
+        if (nuevaVenta.MontoAbonado < 0) nuevaVenta.MontoAbonado = 0;
+    }
+
+    void PagoTotal()
+    {
+        abonadoManual = false;
+        nuevaVenta.MontoAbonado = nuevaVenta.MontoTotal;
+    }
+
+    // ---------- Carrito ----------
+
+    void AgregarRenglon()
+    {
+        mensajeError = "";
+        var productoSelec = listaProductos.FirstOrDefault(p => p.Id == productoTempId);
+
+        if (productoSelec == null || cantidadTemp <= 0)
+        {
+            mensajeError = "Elegí un producto y una cantidad válida.";
+            return;
+        }
+
+        if (cantidadTemp > StockDisponible(productoSelec))
+        {
+            mensajeError = $"Stock insuficiente de '{productoSelec.Nombre}': quedan {StockDisponible(productoSelec)}.";
+            return;
+        }
+
+        // Si el producto ya está en el detalle, sumamos la cantidad
+        var existente = nuevaVenta.Detalles.FirstOrDefault(d => d.ProductoId == productoSelec.Id);
+        if (existente != null)
+        {
+            existente.Cantidad += cantidadTemp;
+        }
+        else
+        {
+            nuevaVenta.Detalles.Add(new DetalleVentaDTO
+            {
+                ProductoId = productoSelec.Id,
+                Cantidad = cantidadTemp,
+                PrecioUnitario = productoSelec.Precio
+            });
+        }
+
+        RecalcularTotal();
+        productoTempId = 0;
+        cantidadTemp = 1;
+    }
+
+    void Sumar(DetalleVentaDTO detalle)
+    {
+        mensajeError = "";
+        var prod = listaProductos.FirstOrDefault(p => p.Id == detalle.ProductoId);
+        if (prod != null && StockDisponible(prod) > 0)
+        {
+            detalle.Cantidad++;
+            RecalcularTotal();
+        }
+        else
+        {
+            mensajeError = "No hay más stock disponible de ese producto.";
+        }
+    }
+
+    void Restar(DetalleVentaDTO detalle)
+    {
+        mensajeError = "";
+        detalle.Cantidad--;
+        if (detalle.Cantidad <= 0) nuevaVenta.Detalles.Remove(detalle);
+        RecalcularTotal();
+    }
+
+    void Quitar(DetalleVentaDTO detalle)
+    {
+        mensajeError = "";
+        nuevaVenta.Detalles.Remove(detalle);
+        RecalcularTotal();
+    }
+
+    // ---------- Guardar ----------
+
+    async Task GuardarVenta()
+    {
+        mensajeError = "";
+        mensajeExito = "";
+        nuevaVenta.UsuarioId = 1;
+
+        if (nuevaVenta.ClienteId == 0 || nuevaVenta.Detalles.Count == 0)
+        {
+            mensajeError = "Debe seleccionar un cliente y agregar al menos un producto.";
+            return;
+        }
+        if (nuevaVenta.MontoAbonado <= 0)
+        {
+            mensajeError = "Ingresá el monto cobrado (mayor a cero).";
+            return;
+        }
+
+        var response = await Http.PostAsync<VentaCreacionDTO, VentaDTO>("api/Ventas", nuevaVenta);
+
+        if (response.Error)
+        {
+            mensajeError = "Error al guardar la venta: " + response.MensajeError;
+        }
+        else
+        {
+            mensajeExito = "¡Venta registrada con éxito!";
+            nuevaVenta = new VentaCreacionDTO { MedioPago = "Efectivo" };
+            abonadoManual = false;
+            busqueda = "";
+            await CargarProductos();
+            _ = OcultarExitoLuego();
+        }
+    }
+
+    // El cartel verde desaparece a los 5 segundos
+    async Task OcultarExitoLuego()
+    {
+        int miVersion = ++versionMensaje;
+        await Task.Delay(5000);
+        if (miVersion == versionMensaje)
+        {
+            mensajeExito = "";
+            StateHasChanged();
+        }
+    }
+}

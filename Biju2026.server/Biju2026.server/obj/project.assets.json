@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "targets": {
     "net10.0": {
       "Azure.Core/1.47.1": {
@@ -51,20 +51,10 @@
           }
         }
       },
-      "Microsoft.AspNetCore.App.Internal.Assets/10.0.8": {
-        "type": "package",
-        "build": {
-          "build/Microsoft.AspNetCore.App.Internal.Assets.props": {},
-          "buildTransitive/Microsoft.AspNetCore.App.Internal.Assets.targets": {}
-        },
-        "buildMultiTargeting": {
-          "buildMultiTargeting/Microsoft.AspNetCore.App.Internal.Assets.targets": {}
-        }
-      },
-      "Microsoft.AspNetCore.Components.WebAssembly/10.0.8": {
+      "Microsoft.AspNetCore.Components.WebAssembly/10.0.12": {
         "type": "package",
         "dependencies": {
-          "Microsoft.JSInterop.WebAssembly": "10.0.8"
+          "Microsoft.JSInterop.WebAssembly": "10.0.12"
         },
         "compile": {
           "lib/net10.0/Microsoft.AspNetCore.Components.WebAssembly.dll": {
@@ -568,21 +558,6 @@
           }
         }
       },
-      "Microsoft.DotNet.HotReload.WebAssembly.Browser/10.0.204": {
-        "type": "package",
-        "compile": {
-          "lib/net10.0/Microsoft.DotNet.HotReload.WebAssembly.Browser.dll": {}
-        },
-        "runtime": {
-          "lib/net10.0/Microsoft.DotNet.HotReload.WebAssembly.Browser.dll": {}
-        },
-        "build": {
-          "buildTransitive/Microsoft.DotNet.HotReload.WebAssembly.Browser.props": {}
-        },
-        "buildMultiTargeting": {
-          "buildMultiTargeting/Microsoft.DotNet.HotReload.WebAssembly.Browser.props": {}
-        }
-      },
       "Microsoft.EntityFrameworkCore/10.0.11": {
         "type": "package",
         "dependencies": {
@@ -845,7 +820,7 @@
           }
         }
       },
-      "Microsoft.JSInterop.WebAssembly/10.0.8": {
+      "Microsoft.JSInterop.WebAssembly/10.0.12": {
         "type": "package",
         "compile": {
           "lib/net10.0/Microsoft.JSInterop.WebAssembly.dll": {
@@ -1252,22 +1227,6 @@
           "bin/placeholder/Biju2026.Repositorio.dll": {}
         }
       },
-      "Biju2026.server.Client/1.0.0": {
-        "type": "project",
-        "framework": ".NETCoreApp,Version=v10.0",
-        "dependencies": {
-          "Biju2026.Servicios": "1.0.0",
-          "Biju2026.Shared": "1.0.0",
-          "Microsoft.AspNetCore.Components.WebAssembly": "10.0.8",
-          "Microsoft.DotNet.HotReload.WebAssembly.Browser": "10.0.204"
-        },
-        "compile": {
-          "bin/placeholder/Biju2026.server.Client.dll": {}
-        },
-        "runtime": {
-          "bin/placeholder/Biju2026.server.Client.dll": {}
-        }
-      },
       "Biju2026.Servicios/1.0.0": {
         "type": "project",
         "framework": ".NETCoreApp,Version=v10.0",
@@ -1289,6 +1248,21 @@
         },
         "runtime": {
           "bin/placeholder/Biju2026.Shared.dll": {}
+        }
+      },
+      "Biju2026WA.Cliente/1.0.0": {
+        "type": "project",
+        "framework": ".NETCoreApp,Version=v10.0",
+        "dependencies": {
+          "Biju2026.Servicios": "1.0.0",
+          "Biju2026.Shared": "1.0.0",
+          "Microsoft.AspNetCore.Components.WebAssembly": "10.0.12"
+        },
+        "compile": {
+          "bin/placeholder/Biju2026WA.Cliente.dll": {}
+        },
+        "runtime": {
+          "bin/placeholder/Biju2026WA.Cliente.dll": {}
         }
       }
     }
@@ -1352,33 +1326,10 @@
         "logo.png"
       ]
     },
-    "Microsoft.AspNetCore.App.Internal.Assets/10.0.8": {
-      "sha512": "v6KocthydFtUHBIRI29YsOHKOgsqcQubkNywVOxiYr4GSDSv+XO/AeyMJywlX+1tGUTGdydu/X7V+Tzeq4SsoA==",
+    "Microsoft.AspNetCore.Components.WebAssembly/10.0.12": {
+      "sha512": "/IEbzyCnW0t+1ZQcxcV3Aj65gus2ILsUaA8U0rnkSGRQbKlJxr/5YOifOLq0eLrM0m3kXEV/A3iEwrqT3tgwiw==",
       "type": "package",
-      "path": "microsoft.aspnetcore.app.internal.assets/10.0.8",
-      "files": [
-        ".nupkg.metadata",
-        ".signature.p7s",
-        "Icon.png",
-        "THIRD-PARTY-NOTICES.TXT",
-        "_framework/blazor.server.js",
-        "_framework/blazor.server.js.map",
-        "_framework/blazor.web.js",
-        "_framework/blazor.web.js.map",
-        "_framework/blazor.webassembly.js",
-        "_framework/blazor.webassembly.js.map",
-        "build/Microsoft.AspNetCore.App.Internal.Assets.props",
-        "build/Microsoft.AspNetCore.App.Internal.Assets.targets",
-        "buildMultiTargeting/Microsoft.AspNetCore.App.Internal.Assets.targets",
-        "buildTransitive/Microsoft.AspNetCore.App.Internal.Assets.targets",
-        "microsoft.aspnetcore.app.internal.assets.10.0.8.nupkg.sha512",
-        "microsoft.aspnetcore.app.internal.assets.nuspec"
-      ]
-    },
-    "Microsoft.AspNetCore.Components.WebAssembly/10.0.8": {
-      "sha512": "/bxlPbfqxqgWOXHab7EUblZUzoqPIF0Wa6pm6CiwVlSWERLSH9dXPgexNINbaNqEt348XM97fCv0c9r7ef2DdQ==",
-      "type": "package",
-      "path": "microsoft.aspnetcore.components.webassembly/10.0.8",
+      "path": "microsoft.aspnetcore.components.webassembly/10.0.12",
       "files": [
         ".nupkg.metadata",
         ".signature.p7s",
@@ -1389,7 +1340,7 @@
         "build/net10.0/blazor.webassembly.js",
         "lib/net10.0/Microsoft.AspNetCore.Components.WebAssembly.dll",
         "lib/net10.0/Microsoft.AspNetCore.Components.WebAssembly.xml",
-        "microsoft.aspnetcore.components.webassembly.10.0.8.nupkg.sha512",
+        "microsoft.aspnetcore.components.webassembly.10.0.12.nupkg.sha512",
         "microsoft.aspnetcore.components.webassembly.nuspec"
       ]
     },
@@ -2660,25 +2611,6 @@
         "runtimes/win-x86/native/Microsoft.Data.SqlClient.SNI.dll"
       ]
     },
-    "Microsoft.DotNet.HotReload.WebAssembly.Browser/10.0.204": {
-      "sha512": "Wo2p+Rk1W99SZxzY9E5eQIKOrP7vVCI+FEbfJ60ok0FjHFswLuPX58gxr3qTQqFaS2fW6oNo1SeL7TiFdZFzQw==",
-      "type": "package",
-      "path": "microsoft.dotnet.hotreload.webassembly.browser/10.0.204",
-      "files": [
-        ".nupkg.metadata",
-        ".signature.p7s",
-        "Icon.png",
-        "build/Microsoft.AspNetCore.StaticWebAssetEndpoints.props",
-        "build/Microsoft.AspNetCore.StaticWebAssets.props",
-        "build/Microsoft.DotNet.HotReload.WebAssembly.Browser.props",
-        "buildMultiTargeting/Microsoft.DotNet.HotReload.WebAssembly.Browser.props",
-        "buildTransitive/Microsoft.DotNet.HotReload.WebAssembly.Browser.props",
-        "lib/net10.0/Microsoft.DotNet.HotReload.WebAssembly.Browser.dll",
-        "microsoft.dotnet.hotreload.webassembly.browser.10.0.204.nupkg.sha512",
-        "microsoft.dotnet.hotreload.webassembly.browser.nuspec",
-        "staticwebassets/Microsoft.DotNet.HotReload.WebAssembly.Browser.99zm1jdh75.lib.module.js"
-      ]
-    },
     "Microsoft.EntityFrameworkCore/10.0.11": {
       "sha512": "VOSGU8en6HZJs8t7UMFN+9vGcRgVOOn6fA44Ngcg2NyvJ3P1KE94iAb0XzaVaGhXGtt+qaM/VtEn0/hzluQJeg==",
       "type": "package",
@@ -3266,10 +3198,10 @@
         "microsoft.identitymodel.tokens.nuspec"
       ]
     },
-    "Microsoft.JSInterop.WebAssembly/10.0.8": {
-      "sha512": "sXmjUtF9Kb7heF2cDuT1X8wdJQnyXXJ5wMVN52AtBKUDOzMCfSNTCWoYb3y9LH+6YBAqci8NQkYnHAV+WHC8VA==",
+    "Microsoft.JSInterop.WebAssembly/10.0.12": {
+      "sha512": "v8A9+3yOF6yD2nJzkDyINlkWxiB6ufCutO4Tgo3edn+CyI2WdstA8VzXy7sJrbtB+OaTfUZdaBET2JMMWuJyig==",
       "type": "package",
-      "path": "microsoft.jsinterop.webassembly/10.0.8",
+      "path": "microsoft.jsinterop.webassembly/10.0.12",
       "files": [
         ".nupkg.metadata",
         ".signature.p7s",
@@ -3277,7 +3209,7 @@
         "THIRD-PARTY-NOTICES.txt",
         "lib/net10.0/Microsoft.JSInterop.WebAssembly.dll",
         "lib/net10.0/Microsoft.JSInterop.WebAssembly.xml",
-        "microsoft.jsinterop.webassembly.10.0.8.nupkg.sha512",
+        "microsoft.jsinterop.webassembly.10.0.12.nupkg.sha512",
         "microsoft.jsinterop.webassembly.nuspec"
       ]
     },
@@ -3822,11 +3754,6 @@
       "path": "../../Biju2026.Repositorio/Biju2026.Repositorio.csproj",
       "msbuildProject": "../../Biju2026.Repositorio/Biju2026.Repositorio.csproj"
     },
-    "Biju2026.server.Client/1.0.0": {
-      "type": "project",
-      "path": "../Biju2026.server.Client/Biju2026.server.Client.csproj",
-      "msbuildProject": "../Biju2026.server.Client/Biju2026.server.Client.csproj"
-    },
     "Biju2026.Servicios/1.0.0": {
       "type": "project",
       "path": "../../Biju2026.Servicios/Biju2026.Servicios.csproj",
@@ -3836,6 +3763,11 @@
       "type": "project",
       "path": "../../Biju2026.Shared/Biju2026.Shared.csproj",
       "msbuildProject": "../../Biju2026.Shared/Biju2026.Shared.csproj"
+    },
+    "Biju2026WA.Cliente/1.0.0": {
+      "type": "project",
+      "path": "../../Biju2026WA.Cliente/Biju2026WA.Cliente.csproj",
+      "msbuildProject": "../../Biju2026WA.Cliente/Biju2026WA.Cliente.csproj"
     }
   },
   "projectFileDependencyGroups": {
@@ -3843,8 +3775,7 @@
       "Biju2026.BD >= 1.0.0",
       "Biju2026.Repositorio >= 1.0.0",
       "Biju2026.Shared >= 1.0.0",
-      "Biju2026.server.Client >= 1.0.0",
-      "Microsoft.AspNetCore.App.Internal.Assets >= 10.0.8",
+      "Biju2026WA.Cliente >= 1.0.0",
       "Microsoft.AspNetCore.Components.WebAssembly.Server >= 10.0.8",
       "Microsoft.AspNetCore.Diagnostics.EntityFrameworkCore >= 10.0.11",
       "Microsoft.EntityFrameworkCore.Design >= 10.0.11",
@@ -3892,38 +3823,36 @@
             "C:\\Users\\Lucho\\Source\\Repos\\Biju2026\\Biju2026.Repositorio\\Biju2026.Repositorio.csproj": {
               "projectPath": "C:\\Users\\Lucho\\Source\\Repos\\Biju2026\\Biju2026.Repositorio\\Biju2026.Repositorio.csproj"
             },
-            "C:\\Users\\Lucho\\Source\\Repos\\Biju2026\\Biju2026.server\\Biju2026.server.Client\\Biju2026.server.Client.csproj": {
-              "projectPath": "C:\\Users\\Lucho\\Source\\Repos\\Biju2026\\Biju2026.server\\Biju2026.server.Client\\Biju2026.server.Client.csproj"
-            },
             "C:\\Users\\Lucho\\Source\\Repos\\Biju2026\\Biju2026.Shared\\Biju2026.Shared.csproj": {
               "projectPath": "C:\\Users\\Lucho\\Source\\Repos\\Biju2026\\Biju2026.Shared\\Biju2026.Shared.csproj"
+            },
+            "C:\\Users\\Lucho\\Source\\Repos\\Biju2026\\Biju2026WA.Cliente\\Biju2026WA.Cliente.csproj": {
+              "projectPath": "C:\\Users\\Lucho\\Source\\Repos\\Biju2026\\Biju2026WA.Cliente\\Biju2026WA.Cliente.csproj"
             }
           }
         }
       },
       "warningProperties": {
+        "noWarn": [
+          "NU1902",
+          "NU1903"
+        ],
         "warnAsError": [
           "NU1605"
         ]
       },
       "restoreAuditProperties": {
-        "enableAudit": "true",
+        "enableAudit": "false",
         "auditLevel": "low",
         "auditMode": "all"
       },
-      "SdkAnalysisLevel": "10.0.200"
+      "SdkAnalysisLevel": "10.0.400"
     },
     "frameworks": {
       "net10.0": {
         "framework": "net10.0",
         "targetAlias": "net10.0",
         "dependencies": {
-          "Microsoft.AspNetCore.App.Internal.Assets": {
-            "suppressParent": "All",
-            "target": "Package",
-            "version": "[10.0.8, )",
-            "autoReferenced": true
-          },
           "Microsoft.AspNetCore.Components.WebAssembly.Server": {
             "target": "Package",
             "version": "[10.0.8, )"
@@ -3972,7 +3901,7 @@
             "privateAssets": "all"
           }
         },
-        "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.204/PortableRuntimeIdentifierGraph.json",
+        "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.401/PortableRuntimeIdentifierGraph.json",
         "packagesToPrune": {
           "Microsoft.AspNetCore": "(,10.0.32767]",
           "Microsoft.AspNetCore.Antiforgery": "(,10.0.32767]",

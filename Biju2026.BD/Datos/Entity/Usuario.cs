@@ -1,12 +1,16 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 using System.Text;
 
 namespace Biju2026.BD.Datos.Entity
 {
     public class Usuario : EntityBase
     {
-        public string Nombre { get; set; } 
-        public string Contrasenia { get; set; }
+        [Required(ErrorMessage = "El nombre es obligatorio.")]
+        [MaxLength(50, ErrorMessage = "El nombre no puede tener más de 50 caracteres.")]
+        public string Nombre { get; set; } = string.Empty;
+        [Required(ErrorMessage = "La contraseña es obligatoria.")]
+        public string Contrasenia { get; set; } = string.Empty;
     }
 }
