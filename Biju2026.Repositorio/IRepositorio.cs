@@ -12,7 +12,7 @@ namespace Biju2026.Repositorio
         Task<List<E>> Select();
         Task<E?> SelectById(int id);
         Task<E> Insert(E entity);
-        Task<bool> Update(E entity);
+        Task<bool> Update(int id, E entity);
         Task<bool> Delete(int id);
     }
 }

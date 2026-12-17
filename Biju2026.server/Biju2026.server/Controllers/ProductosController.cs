@@ -17,14 +17,15 @@ namespace Biju2026.server.Controllers
         {
             _repositorio = repositorio;
         }
-
+        #region get
         [HttpGet]
         public async Task<ActionResult<List<Producto>>> Get()
         {
             // 2. Usamos el método Select() que viene gratis del Repositorio Genérico
             return await _repositorio.Select();
         }
-
+        #endregion
+        #region get id
         [HttpGet("{id}")]
         public async Task<ActionResult<Producto>> GetById(int id)
         {
@@ -35,7 +36,8 @@ namespace Biju2026.server.Controllers
             }
             return producto;
         }
-
+        #endregion
+        #region post
         [HttpPost]
         public async Task<ActionResult<Producto>> Post(Producto producto)
         {
@@ -52,6 +54,53 @@ namespace Biju2026.server.Controllers
                 return BadRequest("No se pudo guardar el producto. Revisá los datos.");
             }
         }
+        #endregion
+        #region put
+        [HttpPut("{id}")]
+        public async Task<ActionResult> Put(int id, Producto producto)
+        {
+            if (id != producto.Id)
+            {
+                return BadRequest("El ID de la URL no coincide con el ID del producto.");
+            }
+
+            try
+            {
+                var actualizado = await _repositorio.Update(id, producto);
+                if (!actualizado)
+                {
+                    return NotFound($"No se encontró el producto con ID {id} para actualizar.");
+                }
+                return Ok("Producto actualizado correctamente.");
+            }
+            catch (Exception)
+            {
+                return BadRequest("No se pudo actualizar el producto. Revisá los datos.");
+            }
+        }
+        #endregion
+
+        #region delete
+        [HttpDelete("{id}")]
+        public async Task<ActionResult> Delete(int id)
+        {
+            try
+            {
+                var eliminado = await _repositorio.Delete(id);
+                if (!eliminado)
+                {
+                    return NotFound($"No se encontró el producto con ID {id} para eliminar.");
+                }
+                return Ok("Producto eliminado correctamente.");
+            }
+            catch (Exception)
+            {
+                // Puede fallar si el producto ya está asociado a una venta (Foreign Key)
+                return BadRequest("No se pudo eliminar el producto. Verificá que no esté incluido en ninguna venta registrada.");
+            }
+        }
+        #endregion
+
     }
     //[ApiController]
     //[Route("api/[controller]")]
@@ -113,4 +162,3 @@ namespace Biju2026.server.Controllers
 
 
 
-//Prueba para ver como funciona github

@@ -51,27 +51,19 @@ namespace Biju2026.Repositorio
             }
         }
 
-        public async Task<bool> Update(E entity)
+        public async Task<bool> Update(int id, E entidad)
         {
-            try
+            var existente = await context.Set<E>().FindAsync(id);
+            if (existente == null)
             {
-                bool existe = await context.Set<E>().AnyAsync(e => e == entity);
-                if (!existe)
-                {
-                    return false;
-                }
-                else
-                {
-                    context.Set<E>().Update(entity);
-                    await context.SaveChangesAsync();
-                }
-                return true;
+                return false;
             }
-            catch (Exception)
-            {
-                throw;
-            }
+
+            context.Entry(existente).CurrentValues.SetValues(entidad);
+            await context.SaveChangesAsync();
+            return true;
         }
+
 
         public async Task<bool> Delete(int id)
         {
