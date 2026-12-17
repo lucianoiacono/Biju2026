@@ -57,7 +57,7 @@ namespace Biju2026.server.Controllers
         #endregion
         #region put
         [HttpPut("{id}")]
-        public async Task<ActionResult> Put(int id, Producto producto)
+        public async Task<ActionResult<Producto>> Put(int id, Producto producto)
         {
             if (id != producto.Id)
             {
@@ -71,7 +71,7 @@ namespace Biju2026.server.Controllers
                 {
                     return NotFound($"No se encontró el producto con ID {id} para actualizar.");
                 }
-                return Ok("Producto actualizado correctamente.");
+                return Ok(producto);
             }
             catch (Exception)
             {
