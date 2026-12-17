@@ -5,146 +5,208 @@
 @inject IHttpServicio Http
 @inject NavigationManager NavManager
 
-<h3>Registrar Nueva Venta</h3>
+<div class="nueva-venta-page">
+    <header class="page-header">
+        <p class="page-kicker">Ventas</p>
+        <h1 class="page-title">Registrar nueva venta</h1>
+        <p class="page-subtitle">Cargá el cliente, armá el detalle y confirmá el cobro en un solo paso.</p>
+    </header>
 
-@if (!string.IsNullOrEmpty(mensajeExito))
-{
-    <div @key="versionMensaje" class="alert alert-success toast-exito">@mensajeExito</div>
-}
-
-@if (cargando)
-{
-    <p><em>Cargando datos...</em></p>
-}
-else
-{
-    <div class="row">
-        <!-- Columna Izquierda: Formulario -->
-        <div class="col-md-6">
-
-            <div class="mb-3">
-                <label>Cliente:</label>
-                <select class="form-control" @bind="nuevaVenta.ClienteId">
-                    <option value="0">-- Seleccione un Cliente --</option>
-                    @foreach (var cliente in listaClientes)
-                    {
-                        <option value="@cliente.Id">@cliente.Nombre @cliente.Apellido</option>
-                    }
-                </select>
-            </div>
-
-            <hr />
-            <h5>Agregar Productos</h5>
-
-            <div class="mb-3">
-                <label>Buscar (nombre o categoría):</label>
-                <input class="form-control" placeholder="Ej: cadena, aros..."
-                       @bind="busqueda" @bind:event="oninput" />
-            </div>
-
-            <div class="mb-3">
-                <label>Producto:</label>
-                <select class="form-control" @bind="productoTempId">
-                    <option value="0">-- Seleccione un Producto --</option>
-                    @foreach (var prod in ProductosFiltrados)
-                    {
-                        <option value="@prod.Id">@prod.Nombre (Stock: @StockDisponible(prod))</option>
-                    }
-                </select>
-
-
-
-            </div>
-            @if (ProductoSeleccionado?.ImagenUrl is { Length: > 0 } url)
-            {
-                <div class="mb-3 text-center">
-                    <img src="@url" alt="@ProductoSeleccionado.Nombre" class="foto-previa" />
-                </div>
-            }
-
-            <div class="mb-3">
-                <label>Cantidad:</label>
-                <input type="number" class="form-control" @bind="cantidadTemp" min="1" />
-            </div>
-
-            <button class="btn btn-secondary mb-3" @onclick="AgregarRenglon">Agregar al Detalle</button>
-
+    @if (!string.IsNullOrEmpty(mensajeExito))
+    {
+        <div @key="versionMensaje" class="alert alert-success toast-exito feedback-banner feedback-banner--success" role="status">
+            <span class="feedback-banner__label">Listo</span>
+            <span>@mensajeExito</span>
         </div>
+    }
 
-        <!-- Columna Derecha: Resumen de la Venta -->
-        <div class="col-md-6">
-            <h5>Resumen de Venta</h5>
-            <div class="table-responsive">
-                <table class="table table-bordered align-middle">
-                <thead>
-                    <tr>
-                        <th>Producto</th>
-                        <th>Cantidad</th>
-                        <th>Precio</th>
-                        <th>Subtotal</th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var detalle in nuevaVenta.Detalles)
-                    {
-                        <tr>
-                                <td>
-                                    <td>
-                                        <div class="d-flex align-items-center gap-2">
-                                            @if (!string.IsNullOrEmpty(ImagenProducto(detalle.ProductoId)))
-                                            {
-                                                <img src="@ImagenProducto(detalle.ProductoId)" alt="" class="foto-detalle" />
-                                            }
-                                            <span>@NombreProducto(detalle.ProductoId)</span>
-                                        </div>
-                                    </td>
-                                </td>
-                            <td>@detalle.Cantidad</td>
-                            <td>$@detalle.PrecioUnitario</td>
-                            <td>$@(detalle.Cantidad * detalle.PrecioUnitario)</td>
-                                <td class="text-nowrap">
-                                    <button class="btn btn-sm btn-outline-secondary" @onclick="() => Restar(detalle)">−</button>
-                                    <button class="btn btn-sm btn-outline-secondary" @onclick="() => Sumar(detalle)">+</button>
-                                    <button class="btn btn-sm btn-outline-danger" @onclick="() => Quitar(detalle)">✕</button>
-                                </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-            </div>
-            <h4 class="text-end">Total: $@nuevaVenta.MontoTotal</h4>
-            <div class="mb-3">
-                <label>Monto cobrado ahora:</label>
-                <div class="input-group">
-                    <input type="number" class="form-control" min="0"
-                           @bind="nuevaVenta.MontoAbonado" @bind:after="AbonadoModificado" />
-                    <button class="btn btn-secondary" type="button" @onclick="PagoTotal">Pago total</button>
-                </div>
-
-                @if (nuevaVenta.MontoTotal - nuevaVenta.MontoAbonado > 0)
-                {
-                    <div class="alert alert-warning mt-2 mb-0 py-2">
-                        Pago parcial (seña). <b>Saldo pendiente: $@(nuevaVenta.MontoTotal - nuevaVenta.MontoAbonado)</b>
+    @if (cargando)
+    {
+        <div class="loading-state">
+            <p class="loading-state__text">Cargando datos...</p>
+        </div>
+    }
+    else
+    {
+        <div class="row g-4 nueva-venta-layout">
+            <!-- Columna Izquierda: Formulario -->
+            <div class="col-12 col-lg-5">
+                <section class="panel-card">
+                    <div class="panel-card__header">
+                        <h2 class="panel-card__title">Datos del cliente</h2>
+                        <p class="panel-card__hint">Seleccioná quién realiza la compra.</p>
                     </div>
-                }
+                    <div class="panel-card__body">
+                        <div class="field-group">
+                            <label class="field-label" for="cliente-select">Cliente</label>
+                            <select id="cliente-select" class="form-control form-control-minimal" @bind="nuevaVenta.ClienteId">
+                                <option value="0">-- Seleccione un Cliente --</option>
+                                @foreach (var cliente in listaClientes)
+                                {
+                                    <option value="@cliente.Id">@cliente.Nombre @cliente.Apellido</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="panel-card">
+                    <div class="panel-card__header">
+                        <h2 class="panel-card__title">Agregar producto</h2>
+                        <p class="panel-card__hint">Buscá por nombre o categoría y sumalo al detalle.</p>
+                    </div>
+                    <div class="panel-card__body">
+                        <div class="field-group">
+                            <label class="field-label" for="busqueda-producto">Buscar</label>
+                            <input id="busqueda-producto" class="form-control form-control-minimal" placeholder="Ej: cadena, aros..."
+                                   @bind="busqueda" @bind:event="oninput" />
+                        </div>
+
+                        <div class="field-group">
+                            <label class="field-label" for="producto-select">Producto</label>
+                            <select id="producto-select" class="form-control form-control-minimal" @bind="productoTempId">
+                                <option value="0">-- Seleccione un Producto --</option>
+                                @foreach (var prod in ProductosFiltrados)
+                                {
+                                    <option value="@prod.Id">@prod.Nombre (Stock: @StockDisponible(prod))</option>
+                                }
+                            </select>
+                        </div>
+
+                        @if (ProductoSeleccionado?.ImagenUrl is { Length: > 0 } url)
+                        {
+                            <div class="product-preview">
+                                <img src="@url" alt="@ProductoSeleccionado.Nombre" class="foto-previa" />
+                                <div class="product-preview__meta">
+                                    <span class="product-preview__name">@ProductoSeleccionado?.Nombre</span>
+                                    <span class="product-preview__stock">Stock disponible: @StockDisponible(ProductoSeleccionado!)</span>
+                                </div>
+                            </div>
+                        }
+
+                        <div class="field-group">
+                            <label class="field-label" for="cantidad-input">Cantidad</label>
+                            <input id="cantidad-input" type="number" class="form-control form-control-minimal cantidad-input" @bind="cantidadTemp" min="1" />
+                        </div>
+
+                        <button class="btn btn-secondary-minimal w-100 add-product-btn" @onclick="AgregarRenglon">Agregar al detalle</button>
+                    </div>
+                </section>
             </div>
 
-            <div class="mb-3">
-                <label>Medio de Pago:</label>
-                <select class="form-control" @bind="nuevaVenta.MedioPago">
-                    <option value="Efectivo">Efectivo</option>
-                    <option value="Transferencia">Transferencia</option>
-                    <option value="Mercado Pago">Mercado Pago</option>
-                </select>
+            <!-- Columna Derecha: Resumen de la Venta -->
+            <div class="col-12 col-lg-7">
+                <section class="panel-card panel-card--summary">
+                    <div class="panel-card__header panel-card__header--row">
+                        <div>
+                            <h2 class="panel-card__title">Resumen de venta</h2>
+                            <p class="panel-card__hint">Revisá los ítems antes de confirmar.</p>
+                        </div>
+                        <span class="items-badge">@nuevaVenta.Detalles.Count ítem(s)</span>
+                    </div>
+                    <div class="panel-card__body">
+                        <div class="table-responsive resumen-table-wrap">
+                            <table class="table resumen-table align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Producto</th>
+                                        <th class="text-center">Cant.</th>
+                                        <th class="text-end">Precio</th>
+                                        <th class="text-end">Subtotal</th>
+                                        <th class="text-end">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @if (nuevaVenta.Detalles.Count == 0)
+                                    {
+                                        <tr>
+                                            <td colspan="5" class="empty-state">
+                                                <span class="empty-state__title">Todavía no hay productos</span>
+                                                <span class="empty-state__text">Agregá artículos desde la columna izquierda.</span>
+                                            </td>
+                                        </tr>
+                                    }
+                                    else
+                                    {
+                                        @foreach (var detalle in nuevaVenta.Detalles)
+                                        {
+                                            <tr>
+                                                <td>
+                                                    <div class="d-flex align-items-center gap-2">
+                                                        @if (!string.IsNullOrEmpty(ImagenProducto(detalle.ProductoId)))
+                                                        {
+                                                            <img src="@ImagenProducto(detalle.ProductoId)" alt="" class="foto-detalle" />
+                                                        }
+                                                        <span class="product-name">@NombreProducto(detalle.ProductoId)</span>
+                                                    </div>
+                                                </td>
+                                                <td class="text-center">@detalle.Cantidad</td>
+                                                <td class="text-end">$@detalle.PrecioUnitario</td>
+                                                <td class="text-end fw-semibold">$@(detalle.Cantidad * detalle.PrecioUnitario)</td>
+                                                <td class="text-end text-nowrap">
+                                                    <button class="btn btn-sm btn-icon" title="Restar una unidad" @onclick="() => Restar(detalle)">−</button>
+                                                    <button class="btn btn-sm btn-icon" title="Sumar una unidad" @onclick="() => Sumar(detalle)">+</button>
+                                                    <button class="btn btn-sm btn-icon btn-icon--danger" title="Quitar producto" @onclick="() => Quitar(detalle)">✕</button>
+                                                </td>
+                                            </tr>
+                                        }
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
 
+                        <div class="total-block">
+                            <span class="total-block__label">Total</span>
+                            <span class="total-block__value">$@nuevaVenta.MontoTotal</span>
+                        </div>
+
+                        <div class="payment-section">
+                            <div class="field-group">
+                                <label class="field-label" for="monto-abonado">Monto cobrado ahora</label>
+                                <div class="input-group input-group-minimal">
+                                    <input id="monto-abonado" type="number" class="form-control form-control-minimal" min="0"
+                                           @bind="nuevaVenta.MontoAbonado" @bind:after="AbonadoModificado" />
+                                    <button class="btn btn-secondary-minimal" type="button" @onclick="PagoTotal">Pago total</button>
+                                </div>
+
+                                @if (nuevaVenta.MontoTotal - nuevaVenta.MontoAbonado > 0)
+                                {
+                                    <div class="pending-balance" role="status">
+                                        <span>Pago parcial (seña)</span>
+                                        <strong>Saldo pendiente: $@(nuevaVenta.MontoTotal - nuevaVenta.MontoAbonado)</strong>
+                                    </div>
+                                }
+                            </div>
+
+                            <div class="field-group">
+                                <label class="field-label" for="medio-pago">Medio de pago</label>
+                                <select id="medio-pago" class="form-control form-control-minimal" @bind="nuevaVenta.MedioPago">
+                                    <option value="Efectivo">Efectivo</option>
+                                    <option value="Transferencia">Transferencia</option>
+                                    <option value="Mercado Pago">Mercado Pago</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <button class="btn btn-primary-minimal w-100 confirm-btn" @onclick="GuardarVenta">Confirmar venta</button>
+
+                        @if (!string.IsNullOrEmpty(mensajeError))
+                        {
+                            <div class="feedback-banner feedback-banner--error" role="alert">
+                                <span class="feedback-banner__label">Revisar</span>
+                                <span>@mensajeError</span>
+                            </div>
+                        }
+                        else
+                        {
+                            <p class="form-footnote">Se registrará la venta con el detalle y el cobro indicados.</p>
+                        }
+                    </div>
+                </section>
             </div>
-
-            <button class="btn btn-success w-100" @onclick="GuardarVenta">Confirmar Venta</button>
-            <p class="text-danger mt-2">@mensajeError</p>
         </div>
-    </div>
-}
+    }
+</div>
 
 @code {
     // 1. Variables de estado
