@@ -1,8 +1,8 @@
 <Solution>
   <Project Path="Biju2026.BD/Biju2026.BD.csproj" />
   <Project Path="Biju2026.Repositorio/Biju2026.Repositorio.csproj" />
-  <Project Path="Biju2026.server/Biju2026.server.Client/Biju2026.server.Client.csproj" />
   <Project Path="Biju2026.server/Biju2026.server/Biju2026.server.csproj" />
   <Project Path="Biju2026.Servicios/Biju2026.Servicios.csproj" />
   <Project Path="Biju2026.Shared/Biju2026.Shared.csproj" />
+  <Project Path="Biju2026WA.Cliente/Biju2026WA.Cliente.csproj" Id="95f26b29-2d39-4539-a9f9-a6ba6fb60c66" />
 </Solution>
