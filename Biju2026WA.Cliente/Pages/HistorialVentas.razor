@@ -1,0 +1,486 @@
+@page "/historial-ventas"
+@using Biju2026.Shared.DTO
+@using Biju2026.Servicios.servicioHTTP
+
+@inject IHttpServicio Http
+
+<div class="historial-page">
+    <header class="page-header">
+        <p class="page-kicker">Ventas</p>
+        <h1 class="page-title">Historial de ventas</h1>
+        <p class="page-subtitle">Consultá las operaciones registradas, controlá saldos pendientes y registrá pagos.</p>
+    </header>
+
+    @if (cargando)
+    {
+        <div class="loading-state">
+            <p class="loading-state__text">Cargando historial...</p>
+        </div>
+    }
+    else
+    {
+        <section class="summary-grid" aria-label="Resumen de hoy">
+            <div class="summary-card">
+                <span class="summary-card__label">Ventas registradas hoy</span>
+                <span class="summary-card__value">@ventasHoy</span>
+            </div>
+            <div class="summary-card">
+                <span class="summary-card__label">Total facturado hoy</span>
+                <span class="summary-card__value">$@totalHoy.ToString("N2")</span>
+            </div>
+        </section>
+
+        @if (!string.IsNullOrEmpty(mensajeError))
+        {
+            <div class="feedback-banner" role="alert">
+                <span class="feedback-banner__label">Revisar</span>
+                <span>@mensajeError</span>
+            </div>
+        }
+
+        @if (!string.IsNullOrEmpty(mensajeExito))
+        {
+            <div class="feedback-banner feedback-banner--success" role="status">
+                <span class="feedback-banner__label">Listo</span>
+                <span>@mensajeExito</span>
+            </div>
+        }
+
+        <section class="panel-card">
+            <div class="panel-card__header panel-card__header--row">
+                <div>
+                    <h2 class="panel-card__title">Todas las ventas</h2>
+                    <p class="panel-card__hint">Ordenadas por fecha y hora, de la más reciente a la más antigua.</p>
+                </div>
+                <span class="items-badge">@VentasFiltradas().Count() venta(s)</span>
+            </div>
+            <div class="panel-card__body">
+                <div class="filter-tabs" role="tablist" aria-label="Filtro de ventas">
+                    <button type="button" class="filter-tab @(filtro == "todas" ? "filter-tab--active" : "")" @onclick='() => CambiarFiltro("todas")'>
+                        Todas
+                    </button>
+                    <button type="button" class="filter-tab @(filtro == "deuda" ? "filter-tab--active" : "")" @onclick='() => CambiarFiltro("deuda")'>
+                        Con deuda
+                        @if (ventasConDeuda > 0)
+                        {
+                            <span class="filter-tab__count">@ventasConDeuda</span>
+                        }
+                    </button>
+                </div>
+
+                @if (ventas.Count == 0)
+                {
+                    <div class="empty-state">
+                        <span class="empty-state__title">No hay ventas registradas</span>
+                        <span class="empty-state__text">Cuando registres una venta, vas a poder verla acá.</span>
+                    </div>
+                }
+                else if (!VentasFiltradas().Any())
+                {
+                    <div class="empty-state">
+                        <span class="empty-state__title">No hay ventas con saldo pendiente</span>
+                        <span class="empty-state__text">Todas las ventas filtradas están abonadas en su totalidad.</span>
+                    </div>
+                }
+                else
+                {
+                    @foreach (var grupo in VentasAgrupadas())
+                    {
+                        <div class="month-group">
+                            <div class="month-group__header">
+                                <h3 class="month-group__title">@grupo.Key</h3>
+                                <div class="month-group__meta">
+                                    <span>@grupo.Count() venta(s)</span>
+                                    <span class="month-group__separator">·</span>
+                                    <span>Total $@grupo.Sum(v => v.MontoTotal).ToString("N2")</span>
+                                    @if (grupo.Any(v => SaldoPendiente(v) > 0))
+                                    {
+                                        <span class="month-group__separator">·</span>
+                                        <span class="month-group__deuda">Pendiente $@grupo.Sum(v => SaldoPendiente(v)).ToString("N2")</span>
+                                    }
+                                </div>
+                            </div>
+
+                            <div class="table-wrap">
+                                <table class="resumen-table align-middle mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Fecha y hora</th>
+                                            <th>Cliente</th>
+                                            <th>Medio de pago</th>
+                                            <th class="text-end">Total</th>
+                                            <th class="text-end">Estado</th>
+                                            <th class="text-end">Acciones</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var venta in grupo)
+                                        {
+                                            var saldo = SaldoPendiente(venta);
+                                            <tr class="@(saldo > 0 ? "row-deuda" : "")">
+                                                <td class="text-nowrap">@venta.Fecha.ToString("dd/MM/yyyy HH:mm")</td>
+                                                <td class="text-nowrap">@NombreCliente(venta)</td>
+                                                <td class="text-nowrap">@(string.IsNullOrWhiteSpace(venta.MedioPago) ? "—" : venta.MedioPago)</td>
+                                                <td class="text-end text-nowrap fw-semibold">$@venta.MontoTotal.ToString("N2")</td>
+                                                <td class="text-end text-nowrap">
+                                                    @if (saldo > 0)
+                                                    {
+                                                        <span class="estado-badge estado-badge--debe">Debe</span>
+                                                        <span class="saldo-inline">$@saldo.ToString("N2")</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="estado-badge estado-badge--saldada">Saldada</span>
+                                                    }
+                                                </td>
+                                                <td class="text-end text-nowrap">
+                                                    <button type="button"
+                                                            class="btn-action"
+                                                            aria-expanded="@(detalleAbierto == venta.Id)"
+                                                            @onclick="() => ToggleDetalle(venta.Id)">
+                                                        @(detalleAbierto == venta.Id ? "Ocultar detalle" : "Ver detalle")
+                                                    </button>
+                                                </td>
+                                            </tr>
+
+                                            @if (detalleAbierto == venta.Id)
+                                            {
+                                                <tr class="detalle-row">
+                                                    <td colspan="6">
+                                                        <div class="detalle-panel" style="padding: 1.5rem 1.75rem;">
+                                                            <div class="detalle-panel__header" style="margin-bottom: 1rem;">
+                                                                <span class="detalle-panel__title">Productos de esta venta</span>
+                                                                <span class="detalle-panel__meta">@venta.Detalles.Count ítem(s)</span>
+                                                            </div>
+
+                                                            @if (venta.Detalles.Count == 0)
+                                                            {
+                                                                <p class="detalle-panel__empty">No hay productos cargados en esta operación.</p>
+                                                            }
+                                                            else
+                                                            {
+                                                                <div class="detalle-table-wrap">
+                                                                    <table class="detalle-table">
+                                                                        <thead>
+                                                                            <tr>
+                                                                                <th style="text-align: left; padding: 1rem 1.25rem 1rem 2rem;">Producto</th>
+                                                                                <th style="text-align: center; padding: 1rem 1.25rem;">Cantidad</th>
+                                                                                <th style="text-align: right; padding: 1rem 1.25rem;">Precio unitario</th>
+                                                                                <th style="text-align: right; padding: 1rem 1.75rem 1rem 1.25rem;">Subtotal</th>
+                                                                            </tr>
+                                                                        </thead>
+                                                                        <tbody>
+                                                                            @foreach (var detalle in venta.Detalles)
+                                                                            {
+                                                                                <tr>
+                                                                                    <td style="text-align: left; padding: 1rem 1.25rem 1rem 2rem;">@NombreProducto(detalle)</td>
+                                                                                    <td style="text-align: center; padding: 1rem 1.25rem;">@detalle.Cantidad</td>
+                                                                                    <td style="text-align: right; padding: 1rem 1.25rem;">$@detalle.PrecioUnitario.ToString("N2")</td>
+                                                                                    <td class="fw-semibold" style="text-align: right; padding: 1rem 1.75rem 1rem 1.25rem;">$@((detalle.Cantidad * detalle.PrecioUnitario).ToString("N2"))</td>
+                                                                                </tr>
+                                                                            }
+                                                                        </tbody>
+                                                                    </table>
+                                                                </div>
+                                                            }
+
+                                                            <div class="pago-resumen" style="margin-top: 1.5rem; gap: 1.15rem;">
+                                                                <div class="pago-resumen__item" style="padding: 1.1rem 1.25rem;">
+                                                                    <span class="pago-resumen__label">Monto total</span>
+                                                                    <span class="pago-resumen__value">$@venta.MontoTotal.ToString("N2")</span>
+                                                                </div>
+                                                                <div class="pago-resumen__item" style="padding: 1.1rem 1.25rem;">
+                                                                    <span class="pago-resumen__label">Monto abonado</span>
+                                                                    <span class="pago-resumen__value">$@venta.MontoAbonado.ToString("N2")</span>
+                                                                </div>
+                                                                <div class="pago-resumen__item @(saldo > 0 ? "pago-resumen__item--pendiente" : "")" style="padding: 1.1rem 1.25rem;">
+                                                                    <span class="pago-resumen__label">Saldo pendiente</span>
+                                                                    <span class="pago-resumen__value">$@saldo.ToString("N2")</span>
+                                                                </div>
+                                                            </div>
+
+                                                            <div class="pagos-historial" style="margin-top: 1.5rem;">
+                                                                <div class="pagos-historial__header" style="margin-bottom: 1rem;">
+                                                                    <span class="detalle-panel__title">Pagos registrados</span>
+                                                                    <span class="detalle-panel__meta">@PagosDeVenta(venta).Count ítem(s)</span>
+                                                                </div>
+
+                                                                @if (PagosDeVenta(venta).Count == 0)
+                                                                {
+                                                                    <p class="detalle-panel__empty">Todavía no hay pagos registrados para esta venta.</p>
+                                                                }
+                                                                else
+                                                                {
+                                                                    <div class="detalle-table-wrap">
+                                                                        <table class="detalle-table pagos-table">
+                                                                            <thead>
+                                                                                <tr>
+                                                                                    <th style="text-align: left; padding: 1rem 1.25rem 1rem 2rem;">Fecha y hora</th>
+                                                                                    <th style="text-align: right; padding: 1rem 1.75rem 1rem 1.25rem; width: 220px;">Monto abonado</th>
+                                                                                </tr>
+                                                                            </thead>
+                                                                            <tbody>
+                                                                                @foreach (var pago in PagosDeVenta(venta).OrderByDescending(p => p.Fecha))
+                                                                                {
+                                                                                    <tr>
+                                                                                        <td style="text-align: left; padding: 1rem 1.25rem 1rem 2rem;">@pago.Fecha.ToString("dd/MM/yyyy HH:mm")</td>
+                                                                                        <td class="fw-semibold" style="text-align: right; padding: 1rem 1.75rem 1rem 1.25rem; width: 220px;">$@pago.Monto.ToString("N2")</td>
+                                                                                    </tr>
+                                                                                }
+                                                                            </tbody>
+                                                                        </table>
+                                                                    </div>
+                                                                }
+                                                            </div>
+
+                                                            @if (saldo > 0)
+                                                            {
+                                                                <div class="pago-accion" style="margin-top: 1.5rem; padding: 1.35rem 1.5rem;">
+                                                                    <div class="pago-accion__header">
+                                                                        <span class="pago-accion__title">Registrar pago</span>
+                                                                        <span class="pago-accion__hint">Ingresá el monto que se entrega ahora. Se sumará al abonado y quedará registrado con fecha.</span>
+                                                                    </div>
+                                                                    <div class="pago-accion__controls">
+                                                                        <label class="field-label" for="pago-@venta.Id">Monto a abonar ahora</label>
+                                                                        <div class="pago-accion__row">
+                                                                            <input id="pago-@venta.Id" type="number" step="0.01" min="0.01" max="@SaldoPendiente(venta)"
+                                                                                   class="form-control-minimal pago-input"
+                                                                                   placeholder="0,00"
+                                                                                   value="@MontoPagoInput(venta)"
+                                                                                   @oninput="(e) => OnPagoInput(venta.Id, e)" />
+                                                                            <button type="button" class="btn-secondary-minimal" @onclick="() => PagarResto(venta)">
+                                                                                Saldar resto
+                                                                            </button>
+                                                                            <button type="button" class="btn-primary-minimal" disabled="@guardandoPago" @onclick="() => GuardarPago(venta)">
+                                                                                @(guardandoPago && pagoGuardandoId == venta.Id ? "Guardando..." : "Guardar pago")
+                                                                            </button>
+                                                                        </div>
+                                                                        @if (!string.IsNullOrEmpty(mensajePagoError) && pagoErrorId == venta.Id)
+                                                                        {
+                                                                            <p class="pago-accion__error">@mensajePagoError</p>
+                                                                        }
+                                                                    </div>
+                                                                </div>
+                                                            }
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            }
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+        </section>
+    }
+</div>
+
+@code {
+    bool cargando = true;
+    string mensajeError = "";
+    string mensajeExito = "";
+    int? detalleAbierto;
+    string filtro = "todas";
+
+    bool guardandoPago = false;
+    int? pagoGuardandoId;
+    string mensajePagoError = "";
+    int? pagoErrorId;
+    // Amount to deliver now (increment), not the total paid.
+    Dictionary<int, decimal> pagosEdicion = new Dictionary<int, decimal>();
+
+    List<VentaHistorialDTO> ventas = new List<VentaHistorialDTO>();
+    int ventasHoy;
+    decimal totalHoy;
+    int ventasConDeuda;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarVentas();
+    }
+
+    async Task CargarVentas()
+    {
+        cargando = true;
+        mensajeError = "";
+
+        var respuesta = await Http.GetAsync<List<VentaHistorialDTO>>("api/Ventas");
+
+        if (respuesta.Error)
+        {
+            mensajeError = "No se pudo cargar el historial de ventas: " + respuesta.MensajeError;
+            ventas = new List<VentaHistorialDTO>();
+        }
+        else
+        {
+            ventas = respuesta.Respuesta ?? new List<VentaHistorialDTO>();
+        }
+
+        var hoy = DateTime.Today;
+        var ventasDeHoy = ventas.Where(v => v.Fecha.Date == hoy).ToList();
+        ventasHoy = ventasDeHoy.Count;
+        totalHoy = ventasDeHoy.Sum(v => v.MontoTotal);
+        ventasConDeuda = ventas.Count(v => SaldoPendiente(v) > 0);
+
+        pagosEdicion.Clear();
+
+        cargando = false;
+    }
+
+    void CambiarFiltro(string nuevoFiltro)
+    {
+        filtro = nuevoFiltro;
+        mensajeExito = "";
+    }
+
+    IEnumerable<VentaHistorialDTO> VentasFiltradas()
+    {
+        if (filtro == "deuda")
+            return ventas.Where(v => SaldoPendiente(v) > 0);
+
+        return ventas;
+    }
+
+    IEnumerable<IGrouping<string, VentaHistorialDTO>> VentasAgrupadas()
+    {
+        var cultura = new System.Globalization.CultureInfo("es-ES");
+        return VentasFiltradas()
+            .OrderByDescending(v => v.Fecha)
+            .GroupBy(v =>
+            {
+                var nombreMes = cultura.TextInfo.ToTitleCase(cultura.DateTimeFormat.GetMonthName(v.Fecha.Month));
+                return $"{nombreMes} {v.Fecha.Year}";
+            });
+    }
+
+    void ToggleDetalle(int id)
+    {
+        mensajePagoError = "";
+        pagoErrorId = null;
+        mensajeExito = "";
+        detalleAbierto = detalleAbierto == id ? null : id;
+    }
+
+    decimal SaldoPendiente(VentaHistorialDTO venta)
+    {
+        var saldo = venta.MontoTotal - venta.MontoAbonado;
+        return saldo < 0 ? 0 : saldo;
+    }
+
+    decimal? MontoPagoInput(VentaHistorialDTO venta)
+    {
+        return pagosEdicion.TryGetValue(venta.Id, out var valor) ? valor : null;
+    }
+
+    void OnPagoInput(int ventaId, ChangeEventArgs e)
+    {
+        var texto = e.Value?.ToString();
+        if (string.IsNullOrWhiteSpace(texto))
+        {
+            pagosEdicion.Remove(ventaId);
+            return;
+        }
+
+        if (decimal.TryParse(texto, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.CurrentCulture, out var valor)
+            || decimal.TryParse(texto, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out valor))
+        {
+            pagosEdicion[ventaId] = valor;
+        }
+    }
+
+    void PagarResto(VentaHistorialDTO venta)
+    {
+        pagosEdicion[venta.Id] = SaldoPendiente(venta);
+        mensajePagoError = "";
+        pagoErrorId = null;
+    }
+
+    List<PagoVentaHistorialDTO> PagosDeVenta(VentaHistorialDTO venta)
+    {
+        if (venta.Pagos != null && venta.Pagos.Count > 0)
+            return venta.Pagos;
+
+        if (venta.MontoAbonado > 0)
+        {
+            return new List<PagoVentaHistorialDTO>
+            {
+                new PagoVentaHistorialDTO { Fecha = venta.Fecha, Monto = venta.MontoAbonado }
+            };
+        }
+
+        return new List<PagoVentaHistorialDTO>();
+    }
+
+    async Task GuardarPago(VentaHistorialDTO venta)
+    {
+        mensajePagoError = "";
+        pagoErrorId = null;
+        mensajeExito = "";
+
+        var montoAEntregar = MontoPagoInput(venta) ?? 0;
+        var saldo = SaldoPendiente(venta);
+
+        if (montoAEntregar <= 0)
+        {
+            mensajePagoError = "Ingresá un monto mayor a cero.";
+            pagoErrorId = venta.Id;
+            return;
+        }
+        if (montoAEntregar > saldo)
+        {
+            mensajePagoError = "El monto a abonar no puede superar el saldo pendiente.";
+            pagoErrorId = venta.Id;
+            return;
+        }
+
+        guardandoPago = true;
+        pagoGuardandoId = venta.Id;
+
+        var respuesta = await Http.PutAsync<VentaPagoDTO, PagoVentaHistorialDTO>($"api/Ventas/{venta.Id}/pago", new VentaPagoDTO { MontoAbonado = montoAEntregar });
+
+        guardandoPago = false;
+        pagoGuardandoId = null;
+
+        if (respuesta.Error)
+        {
+            mensajePagoError = "No se pudo registrar el pago: " + respuesta.MensajeError;
+            pagoErrorId = venta.Id;
+            return;
+        }
+
+        var pagoRegistrado = respuesta.Respuesta;
+        venta.MontoAbonado += montoAEntregar;
+        venta.Pagos ??= new List<PagoVentaHistorialDTO>();
+        venta.Pagos.Add(new PagoVentaHistorialDTO
+        {
+            Id = pagoRegistrado?.Id ?? 0,
+            Fecha = pagoRegistrado?.Fecha ?? DateTime.Now,
+            Monto = pagoRegistrado?.Monto ?? montoAEntregar
+        });
+
+        pagosEdicion.Remove(venta.Id);
+        ventasConDeuda = ventas.Count(v => SaldoPendiente(v) > 0);
+        mensajeExito = SaldoPendiente(venta) > 0
+            ? "Pago registrado correctamente. La venta todavía tiene saldo pendiente."
+            : "Pago registrado correctamente. La venta quedó saldada.";
+    }
+
+    string NombreCliente(VentaHistorialDTO venta)
+    {
+        var cliente = venta.Cliente;
+        if (cliente == null)
+            return "Consumidor final";
+
+        var nombre = $"{cliente.Nombre} {cliente.Apellido}".Trim();
+        return string.IsNullOrWhiteSpace(nombre) ? "Consumidor final" : nombre;
+    }
+
+    string NombreProducto(DetalleVentaHistorialDTO detalle)
+    {
+        var nombre = detalle.Producto?.Nombre;
+        return string.IsNullOrWhiteSpace(nombre) ? $"Producto #{detalle.ProductoId}" : nombre;
+    }
+}

@@ -1,6 +1,7 @@
 ﻿using Biju2026.BD.Datos;
 using Biju2026.BD.Datos.Entity;
 using Biju2026.Repositorio;
+using Biju2026.Shared.DTO;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,6 +17,14 @@ namespace Biju2026.server.Controllers
         {
             _repositorio = repositorio;
         }
+
+        [HttpGet]
+        public async Task<ActionResult<List<Venta>>> Get()
+        {
+            var ventas = await _repositorio.ObtenerHistorial();
+            return Ok(ventas);
+        }
+
 
         [HttpPost]
         public async Task<ActionResult<Venta>> Post(Venta venta)
@@ -35,6 +44,33 @@ namespace Biju2026.server.Controllers
             {
                 return BadRequest(ex.Message);
             }
+        }
+
+        [HttpPut("{id:int}/pago")]
+        public async Task<ActionResult> ActualizarPago(int id, [FromBody] VentaPagoDTO dto)
+        {
+            if (dto == null)
+                return BadRequest("Datos de pago inválidos.");
+
+            // dto.MontoAbonado represents the amount delivered now (payment increment).
+            if (dto.MontoAbonado <= 0)
+                return BadRequest("El monto a abonar debe ser mayor a cero.");
+
+            var venta = (await _repositorio.ObtenerHistorial()).FirstOrDefault(v => v.Id == id);
+            if (venta == null)
+                return NotFound("Venta no encontrada.");
+
+            var saldoPendiente = venta.MontoTotal - venta.MontoAbonado;
+            if (saldoPendiente < 0) saldoPendiente = 0;
+
+            if (dto.MontoAbonado > saldoPendiente)
+                return BadRequest("El monto a abonar no puede superar el saldo pendiente.");
+
+            var pago = await _repositorio.RegistrarPago(id, dto.MontoAbonado, DateTime.Now);
+            if (pago == null)
+                return NotFound("Venta no encontrada.");
+
+            return Ok(pago);
         }
     }
     //[ApiController]

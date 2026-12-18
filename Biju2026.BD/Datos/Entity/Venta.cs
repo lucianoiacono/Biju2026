@@ -21,5 +21,6 @@ namespace Biju2026.BD.Datos.Entity
 
    
         public List<DetalleVenta> Detalles { get; set; } = new List<DetalleVenta>(); // nose si esta bien el " = new List<DetalleVenta>(); "
+        public List<PagoVenta> Pagos { get; set; } = new List<PagoVenta>();
     }
 }

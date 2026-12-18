@@ -17,6 +17,48 @@ namespace Biju2026.Repositorio
             _context = context;
         }
 
+        public async Task<List<Venta>> ObtenerHistorial()
+        {
+            return await _context.Ventas
+                .Include(v => v.Cliente)
+                .Include(v => v.Detalles)
+                    .ThenInclude(d => d.Producto)
+                .Include(v => v.Pagos)
+                .OrderByDescending(v => v.Fecha)
+                .ToListAsync();
+        }
+
+        public async Task<Venta?> ActualizarMontoAbonado(int id, decimal montoAbonado)
+        {
+            var venta = await _context.Ventas.FirstOrDefaultAsync(v => v.Id == id);
+            if (venta == null)
+                return null;
+
+            venta.MontoAbonado = montoAbonado;
+            await _context.SaveChangesAsync();
+            return venta;
+        }
+
+        public async Task<PagoVenta?> RegistrarPago(int ventaId, decimal monto, DateTime fecha)
+        {
+            var venta = await _context.Ventas.FirstOrDefaultAsync(v => v.Id == ventaId);
+            if (venta == null)
+                return null;
+
+            var pago = new PagoVenta
+            {
+                VentaId = ventaId,
+                Monto = monto,
+                Fecha = fecha
+            };
+
+            _context.PagosVentas.Add(pago);
+            venta.MontoAbonado += monto;
+            await _context.SaveChangesAsync();
+
+            return pago;
+        }
+
         public async Task<Venta?> RegistrarVentaConDetalles(Venta venta)
         {
             // Iniciamos la transacción

@@ -9,5 +9,12 @@ namespace Biju2026.Repositorio
     {
         // Más adelante acá agregaremos el método específico para guardar con detalles
         Task<Venta?> RegistrarVentaConDetalles(Venta venta);
+
+        Task<List<Venta>> ObtenerHistorial();
+
+        Task<Venta?> ActualizarMontoAbonado(int id, decimal montoAbonado);
+
+        Task<PagoVenta?> RegistrarPago(int ventaId, decimal monto, DateTime fecha);
+
     }
 }
