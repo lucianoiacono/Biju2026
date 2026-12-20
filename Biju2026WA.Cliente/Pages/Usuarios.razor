@@ -1,0 +1,226 @@
+@page "/usuarios"
+@using Biju2026.Shared
+@using Biju2026.Shared.DTO
+@using Biju2026.Servicios.servicioHTTP
+
+@inject IHttpServicio Http
+@inject SesionServicio Sesion
+
+<PageTitle>Usuarios</PageTitle>
+
+<div class="usuarios-page">
+    <header class="page-header">
+        <p class="page-kicker">Administración</p>
+        <h1 class="page-title">Usuarios</h1>
+        <p class="page-subtitle">
+            Cada vendedora entra con su usuario y ve solo sus ventas y sus clientes. El stock de productos es el mismo para todas.
+        </p>
+    </header>
+
+    @if (!Sesion.Actual.EsAdmin)
+    {
+        <div class="aviso aviso--error" role="alert">Esta pantalla es solo para el administrador.</div>
+    }
+    else
+    {
+        <div class="contenido">
+            @if (!string.IsNullOrEmpty(mensajeExito))
+            {
+                <div class="aviso aviso--ok" role="status">@mensajeExito</div>
+            }
+
+            @if (!string.IsNullOrEmpty(mensajeError))
+            {
+                <div class="aviso aviso--error" role="alert">@mensajeError</div>
+            }
+
+            <div class="dos-columnas">
+                <section class="panel-card">
+                    <div class="panel-card__header">
+                        <h2 class="panel-card__title">Nuevo usuario</h2>
+                        <p class="panel-card__hint">La contraseña debe tener al menos 8 caracteres. Pasásela en persona.</p>
+                    </div>
+                    <div class="panel-card__body">
+                        <div class="campo">
+                            <label for="usuario-nombre">Nombre de usuario</label>
+                            <input id="usuario-nombre" class="entrada" @bind="nuevo.Nombre" autocomplete="off" />
+                        </div>
+                        <div class="campo">
+                            <label for="usuario-clave">Contraseña inicial</label>
+                            <input id="usuario-clave" type="password" class="entrada" @bind="nuevo.Contrasenia" autocomplete="new-password" />
+                        </div>
+                        <div class="campo">
+                            <label for="usuario-rol">Rol</label>
+                            <select id="usuario-rol" class="entrada" @bind="nuevo.Rol">
+                                <option value="@Roles.Vendedora">Vendedora (ve solo lo suyo)</option>
+                                <option value="@Roles.Admin">Admin (ve todo y administra usuarios)</option>
+                            </select>
+                        </div>
+                        <button type="button" class="boton" disabled="@guardando" @onclick="Crear">
+                            @(guardando ? "Guardando..." : "Crear usuario")
+                        </button>
+                    </div>
+                </section>
+
+                <section class="panel-card">
+                    <div class="panel-card__header">
+                        <h2 class="panel-card__title">Usuarios existentes</h2>
+                    </div>
+                    <div class="panel-card__body">
+                        @if (cargando)
+                        {
+                            <p class="texto-suave">Cargando...</p>
+                        }
+                        else
+                        {
+                            <div class="tabla-scroll">
+                                <table class="tabla">
+                                    <thead>
+                                        <tr>
+                                            <th>Usuario</th>
+                                            <th>Rol</th>
+                                            <th></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var u in usuarios)
+                                        {
+                                            <tr>
+                                                <td>@u.Nombre</td>
+                                                <td>@u.Rol</td>
+                                                <td class="acciones">
+                                                    <button type="button" class="boton-chico" @onclick="() => AbrirCambio(u)">Cambiar contraseña</button>
+                                                    @if (u.Nombre != Sesion.Nombre)
+                                                    {
+                                                        <button type="button" class="boton-chico boton-chico--peligro" @onclick="() => Borrar(u)">Borrar</button>
+                                                    }
+                                                </td>
+                                            </tr>
+                                            @if (cambiando?.Id == u.Id)
+                                            {
+                                                <tr>
+                                                    <td colspan="3" class="fila-cambio">
+                                                        <input type="password" class="entrada" placeholder="Nueva contraseña (mínimo 8)" @bind="claveNueva" autocomplete="new-password" />
+                                                        <button type="button" class="boton-chico" @onclick="GuardarCambio">Guardar</button>
+                                                        <button type="button" class="boton-chico" @onclick="CerrarCambio">Cancelar</button>
+                                                    </td>
+                                                </tr>
+                                            }
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+                    </div>
+                </section>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    bool cargando = true;
+    bool guardando;
+    string mensajeError = "";
+    string mensajeExito = "";
+
+    List<UsuarioDTO> usuarios = new List<UsuarioDTO>();
+    UsuarioCrearDTO nuevo = new UsuarioCrearDTO();
+    UsuarioDTO? cambiando;
+    string claveNueva = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Sesion.Actual.EsAdmin)
+            await Cargar();
+
+        cargando = false;
+    }
+
+    async Task Cargar()
+    {
+        var respuesta = await Http.GetAsync<List<UsuarioDTO>>("api/Usuarios");
+
+        if (respuesta.Error)
+            mensajeError = "No se pudieron cargar los usuarios.";
+        else
+            usuarios = respuesta.Respuesta ?? new List<UsuarioDTO>();
+    }
+
+    async Task Crear()
+    {
+        mensajeError = "";
+        mensajeExito = "";
+        guardando = true;
+
+        var respuesta = await Http.PostAsync<UsuarioCrearDTO, UsuarioDTO>("api/Usuarios", nuevo);
+
+        guardando = false;
+
+        if (respuesta.Error)
+        {
+            mensajeError = TextoError(respuesta.MensajeError, "No se pudo crear el usuario.");
+            return;
+        }
+
+        mensajeExito = $"Usuario '{respuesta.Respuesta?.Nombre}' creado.";
+        nuevo = new UsuarioCrearDTO();
+        await Cargar();
+    }
+
+    void AbrirCambio(UsuarioDTO usuario)
+    {
+        cambiando = usuario;
+        claveNueva = "";
+    }
+
+    void CerrarCambio()
+    {
+        cambiando = null;
+        claveNueva = "";
+    }
+
+    async Task GuardarCambio()
+    {
+        if (cambiando == null)
+            return;
+
+        mensajeError = "";
+        mensajeExito = "";
+
+        var respuesta = await Http.PutAsync<ContraseniaDTO, UsuarioDTO>(
+            $"api/Usuarios/{cambiando.Id}/contrasenia",
+            new ContraseniaDTO { Contrasenia = claveNueva });
+
+        if (respuesta.Error)
+        {
+            mensajeError = TextoError(respuesta.MensajeError, "No se pudo cambiar la contraseña.");
+            return;
+        }
+
+        mensajeExito = $"Se cambió la contraseña de '{cambiando.Nombre}'.";
+        CerrarCambio();
+    }
+
+    async Task Borrar(UsuarioDTO usuario)
+    {
+        mensajeError = "";
+        mensajeExito = "";
+
+        var respuesta = await Http.DeleteAsync<UsuarioDTO>($"api/Usuarios/{usuario.Id}");
+
+        if (respuesta.Error)
+        {
+            mensajeError = TextoError(respuesta.MensajeError, "No se pudo borrar el usuario.");
+            return;
+        }
+
+        mensajeExito = $"Se borró el usuario '{usuario.Nombre}'.";
+        await Cargar();
+    }
+
+    static string TextoError(string? mensaje, string porDefecto)
+    {
+        return string.IsNullOrWhiteSpace(mensaje) ? porDefecto : mensaje;
+    }
+}

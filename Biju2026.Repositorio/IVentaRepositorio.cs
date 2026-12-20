@@ -10,7 +10,12 @@ namespace Biju2026.Repositorio
         // Más adelante acá agregaremos el método específico para guardar con detalles
         Task<Venta?> RegistrarVentaConDetalles(Venta venta);
 
-        Task<List<Venta>> ObtenerHistorial();
+        // usuarioId = null devuelve las ventas de todos (admin)
+        Task<List<Venta>> ObtenerHistorial(int? usuarioId);
+
+        // Ventas de todos desde una fecha, solo con fecha y productos: sirve para calcular
+        // qué reponer sin mostrar montos ni clientes de otras personas
+        Task<List<Venta>> ObtenerRitmo(DateTime desde);
 
         Task<Venta?> ActualizarMontoAbonado(int id, decimal montoAbonado);
 

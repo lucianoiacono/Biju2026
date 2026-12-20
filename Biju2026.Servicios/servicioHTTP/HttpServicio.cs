@@ -75,7 +75,8 @@ namespace Biju2026.Servicios.servicioHTTP
                 var response = await http.PutAsync(url, cuerpo);
                 if (!response.IsSuccessStatusCode)
                 {
-                    return new HttpResp<TResp?>(default, true, response, null);
+                    var msg = await response.Content.ReadAsStringAsync();
+                    return new HttpResp<TResp?>(default, true, response, msg);
                 }
                 else
                 {
@@ -101,7 +102,8 @@ namespace Biju2026.Servicios.servicioHTTP
                 var response = await http.DeleteAsync(url);
                 if (!response.IsSuccessStatusCode)
                 {
-                    return new HttpResp<TResp?>(default, true, response, null);
+                    var msg = await response.Content.ReadAsStringAsync();
+                    return new HttpResp<TResp?>(default, true, response, msg);
                 }
                 else
                 {

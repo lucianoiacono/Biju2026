@@ -1,6 +1,7 @@
 using Biju2026.BD.Datos;
 using Biju2026.BD.Datos.Entity;
 using Biju2026.Repositorio;
+using Biju2026.Shared;
 using Microsoft.EntityFrameworkCore;
 
 namespace Biju2026.server.Seguridad
@@ -58,13 +59,19 @@ namespace Biju2026.server.Seguridad
 
                     if (admin == null)
                     {
-                        db.Usuarios.Add(new Usuario { Nombre = nombre, Contrasenia = HashContrasenia.Crear(contrasenia) });
+                        db.Usuarios.Add(new Usuario { Nombre = nombre, Contrasenia = HashContrasenia.Crear(contrasenia), Rol = Roles.Admin });
                         logger.LogInformation("Se creó el usuario '{Nombre}'.", nombre);
                     }
-                    else if (!HashContrasenia.Verificar(contrasenia, admin.Contrasenia))
+                    else
                     {
-                        admin.Contrasenia = HashContrasenia.Crear(contrasenia);
-                        logger.LogInformation("Se actualizó la contraseña del usuario '{Nombre}'.", nombre);
+                        if (admin.Rol != Roles.Admin)
+                            admin.Rol = Roles.Admin;
+
+                        if (!HashContrasenia.Verificar(contrasenia, admin.Contrasenia))
+                        {
+                            admin.Contrasenia = HashContrasenia.Crear(contrasenia);
+                            logger.LogInformation("Se actualizó la contraseña del usuario '{Nombre}'.", nombre);
+                        }
                     }
                 }
 

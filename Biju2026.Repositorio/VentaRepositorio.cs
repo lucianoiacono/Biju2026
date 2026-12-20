@@ -17,9 +17,23 @@ namespace Biju2026.Repositorio
             _context = context;
         }
 
-        public async Task<List<Venta>> ObtenerHistorial()
+        public async Task<List<Venta>> ObtenerRitmo(DateTime desde)
         {
             return await _context.Ventas
+                .AsNoTracking()
+                .Where(v => v.Fecha >= desde)
+                .Include(v => v.Detalles)
+                .ToListAsync();
+        }
+
+        public async Task<List<Venta>> ObtenerHistorial(int? usuarioId)
+        {
+            var consulta = _context.Ventas.AsQueryable();
+
+            if (usuarioId != null)
+                consulta = consulta.Where(v => v.UsuarioId == usuarioId);
+
+            return await consulta
                 .Include(v => v.Cliente)
                 .Include(v => v.Detalles)
                     .ThenInclude(d => d.Producto)

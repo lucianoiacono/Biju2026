@@ -18,5 +18,9 @@ namespace Biju2026.BD.Datos.Entity
         [Required(ErrorMessage = "El mail es obligatorio.")]
         public string Mail { get; set; } = string.Empty;
         public string Nota { get; set; } = string.Empty;
+
+        // Quién cargó el cliente. Cada vendedora ve solo los suyos; el admin ve todos.
+        // Vacío en los clientes anteriores a este cambio (los ve solo el admin).
+        public int? UsuarioId { get; set; }
     } 
 }
