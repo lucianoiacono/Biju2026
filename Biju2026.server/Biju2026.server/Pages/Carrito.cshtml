@@ -43,11 +43,11 @@
 
             <p class="aviso aviso--error" id="pedido-error" role="alert" hidden></p>
 
-            <button type="submit" class="boton boton--grande" id="pedido-enviar">Enviar pedido por WhatsApp</button>
+            <button type="submit" class="boton boton--grande" id="pedido-enviar">Enviar pedido</button>
 
             <div class="eleccion" id="pedido-eleccion" hidden>
-                <p class="eleccion__titulo" id="pedido-eleccion-titulo"></p>
-                <div class="eleccion__botones" id="pedido-vendedoras"></div>
+                <button type="button" class="boton boton--claro boton--grande" id="pedido-elegir" aria-expanded="false">Elegir vendedora</button>
+                <div class="eleccion__botones" id="pedido-vendedoras" hidden></div>
             </div>
         </form>
     </div>

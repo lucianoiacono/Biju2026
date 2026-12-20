@@ -115,7 +115,7 @@
     }
 
     var vendedoraPorDefecto = '';
-    var textoPrincipal = 'Enviar pedido por WhatsApp';
+    var textoPrincipal = 'Enviar pedido';
 
     // Lista de quienes atienden pedidos. Si no hay ninguna cargada, se envía como siempre.
     function cargarVendedoras() {
@@ -136,22 +136,18 @@
                     botones.appendChild(b);
                 }
 
-                if (elegida) {
-                    // Entró por el enlace de una vendedora: el botón principal es con ella
-                    vendedoraPorDefecto = elegida.nombre;
-                    textoPrincipal = 'Enviar pedido a ' + elegida.nombre;
-                    el('pedido-eleccion-titulo').textContent = 'O si preferís, hablá con otra persona:';
-                    lista.forEach(function (v) {
-                        if (v.nombre !== elegida.nombre) agregarBoton('Pedir con ' + v.nombre, v.nombre);
-                    });
-                    agregarBoton('Pedir con la primera disponible', '');
-                } else {
-                    textoPrincipal = 'Enviar pedido (te atiende la primera disponible)';
-                    el('pedido-eleccion-titulo').textContent = 'O elegí con quién querés hablar:';
-                    lista.forEach(function (v) { agregarBoton('Pedir con ' + v.nombre, v.nombre); });
-                }
+                // Entró por el enlace de una vendedora: "Enviar pedido" va con ella
+                if (elegida) vendedoraPorDefecto = elegida.nombre;
 
-                el('pedido-enviar').textContent = textoPrincipal;
+                lista.forEach(function (v) { agregarBoton(v.nombre, v.nombre); });
+                if (elegida) agregarBoton('Primera disponible', '');
+
+                var elegir = el('pedido-elegir');
+                elegir.addEventListener('click', function () {
+                    botones.hidden = !botones.hidden;
+                    elegir.setAttribute('aria-expanded', botones.hidden ? 'false' : 'true');
+                });
+
                 el('pedido-eleccion').hidden = false;
             })
             .catch(function () { /* sin la lista se usa la primera disponible */ });

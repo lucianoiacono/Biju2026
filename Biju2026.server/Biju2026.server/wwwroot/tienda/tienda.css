@@ -588,27 +588,22 @@ textarea {
     z-index: 20;
 }
 
-/* Elegir con quién hablar */
+/* Elegir vendedora */
 .eleccion {
-    margin-top: 18px;
-    padding-top: 14px;
-    border-top: 1px dashed var(--borde);
+    margin-top: 10px;
 }
 
-.eleccion__titulo {
-    margin: 0 0 10px;
-    font-size: 0.9rem;
-    color: var(--suave);
-    text-align: center;
+.formulario .eleccion .boton {
+    margin-top: 0;
 }
 
 .eleccion__botones {
     display: flex;
     flex-direction: column;
     gap: 8px;
+    margin-top: 8px;
 }
 
 .formulario .eleccion__botones .boton {
-    margin-top: 0;
     width: 100%;
 }
