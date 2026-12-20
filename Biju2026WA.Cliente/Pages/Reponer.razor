@@ -1,0 +1,191 @@
+@page "/reponer"
+@using Biju2026.Shared.DTO
+@using Biju2026.Servicios.servicioHTTP
+
+@inject IHttpServicio Http
+@inject IJSRuntime JS
+
+<PageTitle>Para reponer</PageTitle>
+
+<div class="reponer-page">
+    <header class="page-header">
+        <p class="page-kicker">Productos</p>
+        <h1 class="page-title">Para reponer</h1>
+        <p class="page-subtitle">
+            Productos sin stock, con stock bajo (@umbral unidades o menos) o que se agotan en @Reposicion.DiasDeAviso días o menos
+            al ritmo de ventas de los últimos @Reposicion.DiasAnalizados días.
+        </p>
+    </header>
+
+    @if (cargando)
+    {
+        <div class="loading-state">
+            <p class="loading-state__text">Calculando qué reponer...</p>
+        </div>
+    }
+    else
+    {
+        <div class="contenido">
+        @if (!string.IsNullOrEmpty(mensajeError))
+        {
+            <div class="feedback-banner" role="alert">
+                <span class="feedback-banner__label">Revisar</span>
+                <span>@mensajeError</span>
+            </div>
+        }
+
+        @if (!string.IsNullOrEmpty(mensajeExito))
+        {
+            <div class="feedback-banner feedback-banner--success" role="status">
+                <span class="feedback-banner__label">Listo</span>
+                <span>@mensajeExito</span>
+            </div>
+        }
+
+        <section class="summary-grid summary-grid--tres" aria-label="Resumen de reposición">
+            <div class="summary-card">
+                <span class="summary-card__label">Sin stock</span>
+                <span class="summary-card__value">@CantidadSinStock</span>
+            </div>
+            <div class="summary-card">
+                <span class="summary-card__label">Stock bajo</span>
+                <span class="summary-card__value">@CantidadStockBajo</span>
+            </div>
+            <div class="summary-card">
+                <span class="summary-card__label">Se agotan pronto</span>
+                <span class="summary-card__value">@CantidadSeAgotan</span>
+            </div>
+        </section>
+
+        <section class="panel-card">
+            <div class="panel-card__header panel-card__header--row">
+                <div>
+                    <h2 class="panel-card__title">Lista de reposición</h2>
+                    <p class="panel-card__hint">Del más urgente al menos urgente. El límite de stock bajo se cambia en Productos.</p>
+                </div>
+                <div class="panel-card__acciones">
+                    <span class="items-badge">@items.Count producto(s)</span>
+                    @if (items.Count > 0)
+                    {
+                        <button type="button" class="btn-secondary-minimal" @onclick="CopiarLista">Copiar lista</button>
+                    }
+                </div>
+            </div>
+            <div class="panel-card__body">
+                @if (items.Count == 0)
+                {
+                    <div class="empty-state">
+                        <span class="empty-state__title">Todo en orden</span>
+                        <span class="empty-state__text">Ningún producto activo necesita reposición por ahora.</span>
+                    </div>
+                }
+                else
+                {
+                    <div class="table-wrap">
+                        <table class="lista-table align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Producto</th>
+                                    <th>Categoría</th>
+                                    <th class="text-end">Stock</th>
+                                    <th class="text-end">Vendidas (@Reposicion.DiasAnalizados días)</th>
+                                    <th class="text-end">Alcanza para</th>
+                                    <th class="text-end">Estado</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in items)
+                                {
+                                    <tr>
+                                        <td>@item.Producto.Nombre</td>
+                                        <td class="texto-suave">@(string.IsNullOrWhiteSpace(item.Producto.Categoria) ? "-" : item.Producto.Categoria)</td>
+                                        <td class="text-end fw-semibold">@item.Producto.Stock</td>
+                                        <td class="text-end">@item.VendidasPeriodo</td>
+                                        <td class="text-end text-nowrap">@TextoDias(item)</td>
+                                        <td class="text-end">
+                                            <span class="estado-badge @ClaseEstado(item)">@item.Estado</span>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </section>
+        </div>
+    }
+</div>
+
+@code {
+    bool cargando = true;
+    string mensajeError = "";
+    string mensajeExito = "";
+    int umbral = UmbralStock.PorDefecto;
+
+    List<ProductoReposicion> items = new List<ProductoReposicion>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var resVentas = await Http.GetAsync<List<VentaHistorialDTO>>("api/Ventas");
+        var resProductos = await Http.GetAsync<List<ProductoDTO>>("api/Productos");
+
+        if (resVentas.Error || resProductos.Error)
+        {
+            var detalle = resVentas.Error ? resVentas.MensajeError : resProductos.MensajeError;
+            mensajeError = "No se pudieron cargar todos los datos: " + detalle;
+        }
+
+        var ventas = resVentas.Respuesta ?? new List<VentaHistorialDTO>();
+        var productos = resProductos.Respuesta ?? new List<ProductoDTO>();
+        umbral = await UmbralStock.Leer(JS);
+
+        items = Reposicion.Calcular(productos, ventas, umbral, DateTime.Now.Date);
+        cargando = false;
+    }
+
+    int CantidadSinStock => items.Count(i => i.Prioridad == 0);
+    int CantidadStockBajo => items.Count(i => i.Prioridad == 1);
+    int CantidadSeAgotan => items.Count(i => i.Prioridad == 2);
+
+    async Task CopiarLista()
+    {
+        mensajeError = "";
+        mensajeExito = "";
+
+        var lineas = items.Select(i => $"- {i.Producto.Nombre} (quedan {i.Producto.Stock})");
+        var texto = "Para reponer:\n" + string.Join("\n", lineas);
+
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", texto);
+            mensajeExito = "Lista copiada. Ya la podés pegar en un mensaje.";
+        }
+        catch (JSException)
+        {
+            mensajeError = "No se pudo copiar la lista. Probá seleccionarla a mano.";
+        }
+    }
+
+    static string TextoDias(ProductoReposicion item)
+    {
+        if (item.Producto.Stock <= 0)
+            return "-";
+
+        if (!item.DiasDeStock.HasValue)
+            return "Sin ventas recientes";
+
+        var dias = (int)Math.Ceiling(item.DiasDeStock.Value);
+        return dias == 1 ? "1 día" : $"{dias} días";
+    }
+
+    static string ClaseEstado(ProductoReposicion item)
+    {
+        return item.Prioridad switch
+        {
+            0 => "estado-badge--agotado",
+            1 => "estado-badge--bajo",
+            _ => "estado-badge--pronto"
+        };
+    }
+}

@@ -1,35 +1,38 @@
-using Biju2026.BD.Datos;
-using Biju2026.server.Client.Pages;
-using Biju2026.server.Components;
+﻿using Biju2026.BD.Datos;
+using Biju2026.Repositorio;
 using Microsoft.EntityFrameworkCore;
-using System.Text.Json.Serialization;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Conexión a la Base de Datos
-string connectionString = builder.Configuration.GetConnectionString("ConnSqlServer")
-    ?? throw new InvalidOperationException("No existe la conexión con la base de datos.");
+#region Servicios
+
+// Conexión a SQL Server
+var connectionString = builder.Configuration.GetConnectionString("connSql")
+    ?? throw new InvalidOperationException("La conexión a la base de datos no funciona.");
+
 builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlServer(connectionString));
 
-// Servicios de Controladores y Vistas
-builder.Services.AddControllersWithViews()
-    .AddJsonOptions(options =>
-    {
-        options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
-    });
-builder.Services.AddRazorPages();
-
-// Servicios de Swagger para pruebas de API
-builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// Componentes interactivos de Blazor
-builder.Services.AddRazorComponents()
-    .AddInteractiveServerComponents()
-    .AddInteractiveWebAssemblyComponents();
+// Controladores de la API y páginas que necesita Blazor WebAssembly
+builder.Services.AddControllers().AddJsonOptions(opciones =>
+{
+    opciones.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
+});
+builder.Services.AddRazorPages();
+
+// Repositorios
+builder.Services.AddScoped<IProductoRepositorio, ProductoRepositorio>();
+builder.Services.AddScoped<IClienteRepositorio, ClienteRepositorio>();
+builder.Services.AddScoped<IVentaRepositorio, VentaRepositorio>();
+builder.Services.AddScoped(typeof(IRepositorio<>), typeof(Repositorio<>));
+
+#endregion
 
 var app = builder.Build();
 
-// Configuración del pipeline HTTP
+#region Middleware
+
 if (app.Environment.IsDevelopment())
 {
     app.UseWebAssemblyDebugging();
@@ -38,20 +41,24 @@ if (app.Environment.IsDevelopment())
 }
 else
 {
-    app.UseExceptionHandler("/Error", createScopeForErrors: true);
+    app.UseExceptionHandler("/Error");
     app.UseHsts();
 }
 
-app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 app.UseHttpsRedirection();
-app.UseAntiforgery();
 
+// El servidor también entrega las pantallas del cliente Blazor WebAssembly
+app.UseBlazorFrameworkFiles();
+app.UseStaticFiles();
+
+app.UseRouting();
+
+app.MapRazorPages();
 app.MapControllers();
-app.MapStaticAssets();
 
-app.MapRazorComponents<App>()
-    .AddInteractiveServerRenderMode()
-    .AddInteractiveWebAssemblyRenderMode()
-    .AddAdditionalAssemblies(typeof(Biju2026.server.Client._Imports).Assembly);
+// Cualquier ruta que no sea de la API vuelve al index del frontend
+app.MapFallbackToFile("index.html");
+
+#endregion
 
 app.Run();

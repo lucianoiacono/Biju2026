@@ -32,7 +32,8 @@ namespace Biju2026.BD.Migrations
 
                     b.Property<string>("Apellido")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<string>("Celular")
                         .IsRequired()
@@ -44,7 +45,8 @@ namespace Biju2026.BD.Migrations
 
                     b.Property<string>("Nombre")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<string>("Nota")
                         .IsRequired()
@@ -84,6 +86,30 @@ namespace Biju2026.BD.Migrations
                     b.ToTable("DetallesVentas");
                 });
 
+            modelBuilder.Entity("Biju2026.BD.Datos.Entity.PagoVenta", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("Monto")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("VentaId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("VentaId");
+
+                    b.ToTable("PagosVentas");
+                });
+
             modelBuilder.Entity("Biju2026.BD.Datos.Entity.Producto", b =>
                 {
                     b.Property<int>("Id")
@@ -99,9 +125,13 @@ namespace Biju2026.BD.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("ImagenUrl")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("Nombre")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<decimal>("Precio")
                         .HasColumnType("decimal(18,2)");
@@ -128,7 +158,8 @@ namespace Biju2026.BD.Migrations
 
                     b.Property<string>("Nombre")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.HasKey("Id");
 
@@ -190,6 +221,17 @@ namespace Biju2026.BD.Migrations
                     b.Navigation("Venta");
                 });
 
+            modelBuilder.Entity("Biju2026.BD.Datos.Entity.PagoVenta", b =>
+                {
+                    b.HasOne("Biju2026.BD.Datos.Entity.Venta", "Venta")
+                        .WithMany("Pagos")
+                        .HasForeignKey("VentaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Venta");
+                });
+
             modelBuilder.Entity("Biju2026.BD.Datos.Entity.Venta", b =>
                 {
                     b.HasOne("Biju2026.BD.Datos.Entity.Cliente", "Cliente")
@@ -212,6 +254,8 @@ namespace Biju2026.BD.Migrations
             modelBuilder.Entity("Biju2026.BD.Datos.Entity.Venta", b =>
                 {
                     b.Navigation("Detalles");
+
+                    b.Navigation("Pagos");
                 });
 #pragma warning restore 612, 618
         }

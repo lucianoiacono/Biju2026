@@ -1,0 +1,357 @@
+@page "/productos"
+@using Biju2026.Shared.DTO
+@using Biju2026.Servicios.servicioHTTP
+
+@inject IHttpServicio Http
+@inject HttpClient HttpCliente
+@inject IJSRuntime JS
+
+<div class="productos-page">
+    <header class="page-header">
+        <p class="page-kicker">Catálogo</p>
+        <h1 class="page-title">Gestión de productos y stock</h1>
+        <p class="page-subtitle">Administrá el catálogo, actualizá precios y controlá el stock disponible.</p>
+    </header>
+
+    @if (!string.IsNullOrEmpty(mensajeExito))
+    {
+        <div class="feedback-banner feedback-banner--success" role="status">
+            <span class="feedback-banner__label">Listo</span>
+            <span>@mensajeExito</span>
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(mensajeError))
+    {
+        <div class="feedback-banner feedback-banner--error" role="alert">
+            <span class="feedback-banner__label">Revisar</span>
+            <span>@mensajeError</span>
+        </div>
+    }
+
+    @if (cargando)
+    {
+        <div class="loading-state">
+            <p class="loading-state__text">Cargando productos...</p>
+        </div>
+    }
+    else
+    {
+        <div class="row g-4 productos-layout">
+            <div class="col-12 col-lg-4">
+                <section class="panel-card">
+                    <div class="panel-card__header panel-card__header--row">
+                        <div>
+                            <h2 class="panel-card__title">@(modoEdicion ? "Editar producto" : "Nuevo producto")</h2>
+                            <p class="panel-card__hint">@(modoEdicion ? "Modificá los datos y guardá los cambios." : "Completá los datos para agregar un producto al catálogo.")</p>
+                        </div>
+                        @if (modoEdicion)
+                        {
+                            <span class="status-badge">Edición</span>
+                        }
+                    </div>
+                    <div class="panel-card__body">
+                        <div class="field-group">
+                            <label class="field-label" for="producto-nombre">Nombre</label>
+                            <input id="producto-nombre" class="form-control form-control-minimal" placeholder="Ej: Aros argolla"
+                                   @bind="productoForm.Nombre" />
+                        </div>
+
+                        <div class="field-group">
+                            <label class="field-label" for="producto-precio">Precio</label>
+                            <input id="producto-precio" type="number" min="0" step="0.01" class="form-control form-control-minimal"
+                                   @bind="productoForm.Precio" />
+                        </div>
+
+                        <div class="field-group">
+                            <label class="field-label" for="producto-stock">Stock</label>
+                            <input id="producto-stock" type="number" min="0" step="1" class="form-control form-control-minimal"
+                                   @bind="productoForm.Stock" />
+                        </div>
+
+                        <div class="form-actions">
+                            <button class="btn btn-primary-minimal w-100" @onclick="GuardarProducto" disabled="@guardando">
+                                @(guardando ? "Guardando..." : (modoEdicion ? "Guardar cambios" : "Crear producto"))
+                            </button>
+                            @if (modoEdicion)
+                            {
+                                <button class="btn btn-secondary-minimal w-100" @onclick="CancelarEdicion" disabled="@guardando">
+                                    Cancelar edición
+                                </button>
+                            }
+                        </div>
+
+                        <p class="form-footnote">Los cambios se guardan en el catálogo al confirmar.</p>
+                    </div>
+                </section>
+            </div>
+
+            <div class="col-12 col-lg-8">
+                <section class="panel-card panel-card--list">
+                    <div class="panel-card__header panel-card__header--row">
+                        <div>
+                            <h2 class="panel-card__title">Productos</h2>
+                            <p class="panel-card__hint">Listado general con precio y stock actual.</p>
+                        </div>
+                        <div class="list-controls">
+                            <label class="field-label threshold-label" for="limite-stock-bajo">Stock bajo</label>
+                            <input id="limite-stock-bajo" class="form-control form-control-minimal threshold-input"
+                                   type="number" min="1" step="1" @bind="limiteStockBajo" @bind:after="GuardarLimiteStockBajo" />
+                            <span class="items-badge">@listaProductos.Count producto(s)</span>
+                        </div>
+                    </div>
+                    <div class="panel-card__body">
+                        <div class="table-responsive resumen-table-wrap">
+                            <table class="table resumen-table align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Nombre</th>
+                                        <th class="text-end">Precio</th>
+                                        <th class="text-end">Stock</th>
+                                        <th class="text-end">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @if (listaProductos.Count == 0)
+                                    {
+                                        <tr>
+                                            <td colspan="4" class="empty-state">
+                                                <span class="empty-state__title">No hay productos cargados</span>
+                                                <span class="empty-state__text">Creá el primer producto desde el formulario.</span>
+                                            </td>
+                                        </tr>
+                                    }
+                                    else
+                                    {
+                                        @foreach (var producto in listaProductos)
+                                        {
+                                            var sinStock = producto.Stock <= 0;
+                                            var stockBajo = !sinStock && producto.Stock <= limiteStockBajo;
+                                            <tr class="@(sinStock || stockBajo ? "row-stock-bajo" : string.Empty)">
+                                                <td>
+                                                    <div class="product-name-wrap">
+                                                        <span class="product-name">@producto.Nombre</span>
+                                                        @if (!string.IsNullOrWhiteSpace(producto.Categoria))
+                                                        {
+                                                            <span class="product-category">@producto.Categoria</span>
+                                                        }
+                                                    </div>
+                                                </td>
+                                                <td class="text-end">$@producto.Precio.ToString("N2", Formato.Arg)</td>
+                                                <td class="text-end">
+                                                    <div class="stock-cell">
+                                                        <span class="stock-value @(sinStock || stockBajo ? "stock-value--bajo" : string.Empty)">@producto.Stock</span>
+                                                        @if (sinStock)
+                                                        {
+                                                            <span class="stock-badge stock-badge--vacio">Sin stock</span>
+                                                        }
+                                                        else if (stockBajo)
+                                                        {
+                                                            <span class="stock-badge">Stock bajo</span>
+                                                        }
+                                                    </div>
+                                                </td>
+                                                <td class="text-end">
+                                                    <button class="btn btn-sm btn-action" title="Editar producto" @onclick="() => EditarProducto(producto)">
+                                                        Editar
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        }
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <p class="form-footnote list-footnote">
+                            <span class="legend-dot" aria-hidden="true"></span>
+                            Se marca como stock bajo cuando hay @limiteStockBajo unidades o menos.
+                        </p>
+                    </div>
+                </section>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private List<ProductoDTO> listaProductos = new();
+    private ProductoDTO productoForm = NuevoFormulario();
+    private bool cargando = true;
+    private bool guardando = false;
+    private bool modoEdicion = false;
+    private string mensajeError = string.Empty;
+    private string mensajeExito = string.Empty;
+    private int limiteStockBajo = 5;
+    private const string LimiteStockBajoStorageKey = "biju2026.limiteStockBajo";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarLimiteStockBajo();
+        await CargarProductos();
+    }
+
+    private async Task CargarLimiteStockBajo()
+    {
+        try
+        {
+            var guardado = await JS.InvokeAsync<string>("localStorage.getItem", LimiteStockBajoStorageKey);
+            if (int.TryParse(guardado, out var valor) && valor >= 1)
+            {
+                limiteStockBajo = valor;
+            }
+        }
+        catch (JSException)
+        {
+            // localStorage puede no estar disponible; se conserva el valor por defecto.
+        }
+    }
+
+    private async Task GuardarLimiteStockBajo()
+    {
+        if (limiteStockBajo < 1)
+        {
+            limiteStockBajo = 1;
+        }
+
+        try
+        {
+            await JS.InvokeVoidAsync("localStorage.setItem", LimiteStockBajoStorageKey, limiteStockBajo.ToString());
+        }
+        catch (JSException)
+        {
+            // Si no se puede persistir, el valor sigue aplicando en la sesión actual.
+        }
+    }
+
+    private async Task CargarProductos()
+    {
+        cargando = true;
+        mensajeError = string.Empty;
+
+        var respuesta = await Http.GetAsync<List<ProductoDTO>>("api/Productos");
+        if (respuesta.Error)
+        {
+            mensajeError = "No se pudieron cargar los productos. " + (respuesta.MensajeError ?? "Intentá nuevamente.");
+            listaProductos = new List<ProductoDTO>();
+        }
+        else
+        {
+            listaProductos = respuesta.Respuesta ?? new List<ProductoDTO>();
+        }
+
+        cargando = false;
+    }
+
+    private async Task GuardarProducto()
+    {
+        mensajeError = string.Empty;
+        mensajeExito = string.Empty;
+
+        if (string.IsNullOrWhiteSpace(productoForm.Nombre))
+        {
+            mensajeError = "El nombre del producto es obligatorio.";
+            return;
+        }
+
+        if (productoForm.Precio < 0)
+        {
+            mensajeError = "El precio no puede ser negativo.";
+            return;
+        }
+
+        if (productoForm.Stock < 0)
+        {
+            mensajeError = "El stock no puede ser negativo.";
+            return;
+        }
+
+        guardando = true;
+
+        productoForm.Nombre = productoForm.Nombre.Trim();
+        productoForm.Categoria = productoForm.Categoria?.Trim() ?? string.Empty;
+
+        if (modoEdicion)
+        {
+            var response = await HttpCliente.PutAsJsonAsync($"api/Productos/{productoForm.Id}", productoForm);
+            if (!response.IsSuccessStatusCode)
+            {
+                mensajeError = "No se pudo actualizar el producto. Revisá los datos e intentá nuevamente.";
+            }
+            else
+            {
+                mensajeExito = "Producto actualizado correctamente.";
+                productoForm = NuevoFormulario();
+                modoEdicion = false;
+                await CargarProductos();
+            }
+        }
+        else
+        {
+            productoForm.Id = 0;
+            productoForm.Activo = true;
+            var respuesta = await Http.PostAsync<ProductoDTO, ProductoDTO>("api/Productos", productoForm);
+            if (respuesta.Error)
+            {
+                mensajeError = "No se pudo crear el producto. " + ObtenerDetalleError(respuesta.MensajeError);
+            }
+            else
+            {
+                mensajeExito = "Producto creado correctamente.";
+                productoForm = NuevoFormulario();
+                await CargarProductos();
+            }
+        }
+
+        guardando = false;
+    }
+
+    private void EditarProducto(ProductoDTO producto)
+    {
+        mensajeError = string.Empty;
+        mensajeExito = string.Empty;
+        modoEdicion = true;
+        productoForm = new ProductoDTO
+        {
+            Id = producto.Id,
+            Nombre = producto.Nombre,
+            Categoria = producto.Categoria,
+            Precio = producto.Precio,
+            Stock = producto.Stock,
+            Activo = producto.Activo,
+            ImagenUrl = producto.ImagenUrl
+        };
+    }
+
+    private void CancelarEdicion()
+    {
+        mensajeError = string.Empty;
+        mensajeExito = string.Empty;
+        modoEdicion = false;
+        productoForm = NuevoFormulario();
+    }
+
+    private static ProductoDTO NuevoFormulario()
+    {
+        return new ProductoDTO
+        {
+            Id = 0,
+            Nombre = string.Empty,
+            Categoria = string.Empty,
+            Precio = 0,
+            Stock = 0,
+            Activo = true,
+            ImagenUrl = null
+        };
+    }
+
+    private static string ObtenerDetalleError(string? mensaje)
+    {
+        if (string.IsNullOrWhiteSpace(mensaje))
+        {
+            return "Revisá los datos e intentá nuevamente.";
+        }
+
+        return mensaje;
+    }
+}

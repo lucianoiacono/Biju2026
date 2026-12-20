@@ -1,6 +1,8 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
+	  <NuGetAudit>false</NuGetAudit>
+	  <NoWarn>$(NoWarn);NU1902;NU1903</NoWarn>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -11,7 +13,7 @@
     <ProjectReference Include="..\..\Biju2026.BD\Biju2026.BD.csproj" />
     <ProjectReference Include="..\..\Biju2026.Repositorio\Biju2026.Repositorio.csproj" />
     <ProjectReference Include="..\..\Biju2026.Shared\Biju2026.Shared.csproj" />
-    <ProjectReference Include="..\Biju2026.server.Client\Biju2026.server.Client.csproj" />
+    <ProjectReference Include="..\..\Biju2026WA.Cliente\Biju2026WA.Cliente.csproj" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="10.0.8" />
     <PackageReference Include="Microsoft.AspNetCore.Diagnostics.EntityFrameworkCore" Version="10.0.11" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.11">

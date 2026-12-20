@@ -1,0 +1,332 @@
+﻿@page "/"
+@using Biju2026.Shared.DTO
+@using Biju2026.Servicios.servicioHTTP
+
+@inject IHttpServicio Http
+@inject IJSRuntime JS
+
+<PageTitle>Safety Pin</PageTitle>
+
+<div class="inicio-page">
+    <header class="page-header">
+        <p class="page-kicker">Inicio</p>
+        <h1 class="page-title">Resumen del negocio</h1>
+        <p class="page-subtitle">Lo que se cobró, lo que falta cobrar y qué conviene reponer.</p>
+    </header>
+
+    @if (cargando)
+    {
+        <div class="loading-state">
+            <p class="loading-state__text">Cargando resumen...</p>
+        </div>
+    }
+    else
+    {
+        <div class="contenido">
+        @if (!string.IsNullOrEmpty(mensajeError))
+        {
+            <div class="feedback-banner" role="alert">
+                <span class="feedback-banner__label">Revisar</span>
+                <span>@mensajeError</span>
+            </div>
+        }
+
+        <section class="summary-grid" aria-label="Ingresos y deuda">
+            <div class="summary-card">
+                <span class="summary-card__label">Cobrado hoy</span>
+                <span class="summary-card__value">@Formato.Moneda(cobradoHoy)</span>
+                <span class="summary-card__sub">@ventasHoy venta(s) registradas hoy</span>
+            </div>
+            <div class="summary-card">
+                <span class="summary-card__label">Cobrado esta semana</span>
+                <span class="summary-card__value">@Formato.Moneda(cobradoSemana)</span>
+                <span class="summary-card__sub">Desde el lunes</span>
+            </div>
+            <div class="summary-card">
+                <span class="summary-card__label">Cobrado este mes</span>
+                <span class="summary-card__value">@Formato.Moneda(cobradoMes)</span>
+                <span class="summary-card__sub">Vendido en el mes: @Formato.Moneda(vendidoMes)</span>
+            </div>
+            <div class="summary-card summary-card--deuda">
+                <span class="summary-card__label">Falta cobrar</span>
+                <span class="summary-card__value">@Formato.Moneda(deudaTotal)</span>
+                <span class="summary-card__sub">@ventasConDeuda venta(s) con saldo pendiente</span>
+            </div>
+        </section>
+
+        <div class="dos-columnas">
+            <section class="panel-card">
+                <div class="panel-card__header panel-card__header--row">
+                    <div>
+                        <h2 class="panel-card__title">Más vendidos del mes</h2>
+                        <p class="panel-card__hint">Por unidades vendidas desde el día 1.</p>
+                    </div>
+                </div>
+                <div class="panel-card__body">
+                    @if (masVendidos.Count == 0)
+                    {
+                        <div class="empty-state">
+                            <span class="empty-state__title">Todavía no hay ventas este mes</span>
+                            <span class="empty-state__text">Cuando registres ventas, vas a ver acá los productos que más salen.</span>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-wrap">
+                            <table class="lista-table align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Producto</th>
+                                        <th class="text-end">Unidades</th>
+                                        <th class="text-end">Facturado</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var item in masVendidos)
+                                    {
+                                        <tr>
+                                            <td>@item.Producto</td>
+                                            <td class="text-end">@item.Unidades</td>
+                                            <td class="text-end fw-semibold">@Formato.Moneda(item.Facturado)</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </section>
+
+            <section class="panel-card">
+                <div class="panel-card__header panel-card__header--row">
+                    <div>
+                        <h2 class="panel-card__title">Para reponer</h2>
+                        <p class="panel-card__hint">Sin stock, con stock bajo o que se agotan pronto.</p>
+                    </div>
+                    @if (totalParaReponer > 0)
+                    {
+                        <span class="items-badge">@totalParaReponer producto(s)</span>
+                    }
+                </div>
+                <div class="panel-card__body">
+                    @if (paraReponer.Count == 0)
+                    {
+                        <div class="empty-state">
+                            <span class="empty-state__title">Todo en orden</span>
+                            <span class="empty-state__text">Ningún producto activo necesita reposición por ahora.</span>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-wrap">
+                            <table class="lista-table align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Producto</th>
+                                        <th class="text-end">Stock</th>
+                                        <th class="text-end">Estado</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var item in paraReponer)
+                                    {
+                                        <tr>
+                                            <td>@item.Producto.Nombre</td>
+                                            <td class="text-end">@item.Producto.Stock</td>
+                                            <td class="text-end">
+                                                <span class="estado-badge @ClaseEstado(item)">@item.Estado</span>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+
+                    @if (totalParaReponer > 0)
+                    {
+                        <p class="panel-link">
+                            <a href="reponer">@TextoVerLista</a>
+                        </p>
+                    }
+                </div>
+            </section>
+        </div>
+
+        <section class="panel-card">
+            <div class="panel-card__header panel-card__header--row">
+                <div>
+                    <h2 class="panel-card__title">Quién debe más</h2>
+                    <p class="panel-card__hint">Clientes con saldo pendiente, de mayor a menor deuda.</p>
+                </div>
+            </div>
+            <div class="panel-card__body">
+                @if (deudores.Count == 0)
+                {
+                    <div class="empty-state">
+                        <span class="empty-state__title">No hay deudas pendientes</span>
+                        <span class="empty-state__text">Todas las ventas están cobradas en su totalidad.</span>
+                    </div>
+                }
+                else
+                {
+                    <div class="table-wrap">
+                        <table class="lista-table align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Cliente</th>
+                                    <th class="text-end">Ventas</th>
+                                    <th>Deuda desde</th>
+                                    <th class="text-end">Debe</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var deudor in deudores)
+                                {
+                                    <tr>
+                                        <td>@deudor.Cliente</td>
+                                        <td class="text-end">@deudor.Ventas</td>
+                                        <td class="text-nowrap">@deudor.Desde.ToString("dd/MM/yyyy")</td>
+                                        <td class="text-end fw-semibold">@Formato.Moneda(deudor.Saldo)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="panel-link">
+                        <a href="historial-ventas">Ver el historial de ventas</a>
+                    </p>
+                }
+            </div>
+        </section>
+        </div>
+    }
+</div>
+
+@code {
+    class MasVendido
+    {
+        public string Producto { get; set; } = string.Empty;
+        public int Unidades { get; set; }
+        public decimal Facturado { get; set; }
+    }
+
+    class Deudor
+    {
+        public string Cliente { get; set; } = string.Empty;
+        public decimal Saldo { get; set; }
+        public int Ventas { get; set; }
+        public DateTime Desde { get; set; }
+    }
+
+    bool cargando = true;
+    string mensajeError = "";
+
+    decimal cobradoHoy;
+    decimal cobradoSemana;
+    decimal cobradoMes;
+    decimal vendidoMes;
+    decimal deudaTotal;
+    int ventasHoy;
+    int ventasConDeuda;
+    int totalParaReponer;
+
+    List<MasVendido> masVendidos = new List<MasVendido>();
+    List<Deudor> deudores = new List<Deudor>();
+    List<ProductoReposicion> paraReponer = new List<ProductoReposicion>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var resVentas = await Http.GetAsync<List<VentaHistorialDTO>>("api/Ventas");
+        var resProductos = await Http.GetAsync<List<ProductoDTO>>("api/Productos");
+
+        if (resVentas.Error || resProductos.Error)
+        {
+            var detalle = resVentas.Error ? resVentas.MensajeError : resProductos.MensajeError;
+            mensajeError = "No se pudieron cargar todos los datos: " + detalle;
+        }
+
+        var ventas = resVentas.Respuesta ?? new List<VentaHistorialDTO>();
+        var productos = resProductos.Respuesta ?? new List<ProductoDTO>();
+        var umbral = await UmbralStock.Leer(JS);
+
+        Calcular(ventas, productos, umbral);
+        cargando = false;
+    }
+
+    void Calcular(List<VentaHistorialDTO> ventas, List<ProductoDTO> productos, int umbral)
+    {
+        var hoy = DateTime.Now.Date;
+        var inicioSemana = hoy.AddDays(-(((int)hoy.DayOfWeek + 6) % 7)); // lunes
+        var inicioMes = new DateTime(hoy.Year, hoy.Month, 1);
+
+        // Lo cobrado se calcula con los pagos (cuándo entró la plata), no con la fecha de la venta
+        var pagos = ventas.SelectMany(v => v.PagosCompletos()).ToList();
+        cobradoHoy = pagos.Where(p => p.Fecha >= hoy).Sum(p => p.Monto);
+        cobradoSemana = pagos.Where(p => p.Fecha >= inicioSemana).Sum(p => p.Monto);
+        cobradoMes = pagos.Where(p => p.Fecha >= inicioMes).Sum(p => p.Monto);
+
+        var ventasMes = ventas.Where(v => v.Fecha >= inicioMes).ToList();
+        vendidoMes = ventasMes.Sum(v => v.MontoTotal);
+        ventasHoy = ventas.Count(v => v.Fecha >= hoy);
+
+        var conDeuda = ventas.Where(v => v.Saldo() > 0).ToList();
+        ventasConDeuda = conDeuda.Count;
+        deudaTotal = conDeuda.Sum(v => v.Saldo());
+
+        deudores = conDeuda
+            .GroupBy(v => NombreCliente(v))
+            .Select(g => new Deudor
+            {
+                Cliente = g.Key,
+                Saldo = g.Sum(v => v.Saldo()),
+                Ventas = g.Count(),
+                Desde = g.Min(v => v.Fecha)
+            })
+            .OrderByDescending(d => d.Saldo)
+            .Take(5)
+            .ToList();
+
+        masVendidos = ventasMes
+            .SelectMany(v => v.Detalles)
+            .GroupBy(d => d.ProductoId)
+            .Select(g => new MasVendido
+            {
+                Producto = g.Select(d => d.Producto?.Nombre).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n)) ?? $"Producto #{g.Key}",
+                Unidades = g.Sum(d => d.Cantidad),
+                Facturado = g.Sum(d => d.Cantidad * d.PrecioUnitario)
+            })
+            .OrderByDescending(m => m.Unidades)
+            .ThenByDescending(m => m.Facturado)
+            .Take(5)
+            .ToList();
+
+        var reponer = Reposicion.Calcular(productos, ventas, umbral, hoy);
+        totalParaReponer = reponer.Count;
+        paraReponer = reponer.Take(5).ToList();
+    }
+
+    string TextoVerLista => totalParaReponer > paraReponer.Count
+        ? $"Ver la lista completa ({totalParaReponer})"
+        : "Ver la lista completa";
+
+    static string NombreCliente(VentaHistorialDTO venta)
+    {
+        var cliente = venta.Cliente;
+        if (cliente == null)
+            return "Consumidor final";
+
+        var nombre = $"{cliente.Nombre} {cliente.Apellido}".Trim();
+        return string.IsNullOrWhiteSpace(nombre) ? "Consumidor final" : nombre;
+    }
+
+    static string ClaseEstado(ProductoReposicion item)
+    {
+        return item.Prioridad switch
+        {
+            0 => "estado-badge--agotado",
+            1 => "estado-badge--bajo",
+            _ => "estado-badge--pronto"
+        };
+    }
+}
