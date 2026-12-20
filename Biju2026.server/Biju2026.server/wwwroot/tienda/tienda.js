@@ -114,31 +114,45 @@
         return nodo;
     }
 
-    // Lista de quienes atienden pedidos. Si no hay ninguna cargada, no se muestra la opción.
+    var vendedoraPorDefecto = '';
+    var textoPrincipal = 'Enviar pedido por WhatsApp';
+
+    // Lista de quienes atienden pedidos. Si no hay ninguna cargada, se envía como siempre.
     function cargarVendedoras() {
         fetch('/api/Tienda/vendedoras')
             .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
             .then(function (lista) {
                 if (!lista.length) return;
 
-                var select = el('pedido-vendedora');
-                select.textContent = '';
-
-                var primera = document.createElement('option');
-                primera.value = '';
-                primera.textContent = 'La primera disponible';
-                select.appendChild(primera);
-
                 var guardada = vendedoraGuardada().toLowerCase();
-                lista.forEach(function (v) {
-                    var opcion = document.createElement('option');
-                    opcion.value = v.nombre;
-                    opcion.textContent = v.nombre;
-                    if (v.nombre.toLowerCase() === guardada) opcion.selected = true;
-                    select.appendChild(opcion);
-                });
+                var elegida = lista.filter(function (v) { return v.nombre.toLowerCase() === guardada; })[0];
+                var botones = el('pedido-vendedoras');
+                botones.textContent = '';
 
-                el('pedido-vendedora-campo').hidden = false;
+                function agregarBoton(texto, vendedora) {
+                    var b = crear('button', 'boton boton--claro', texto);
+                    b.type = 'button';
+                    b.addEventListener('click', function () { enviar(vendedora); });
+                    botones.appendChild(b);
+                }
+
+                if (elegida) {
+                    // Entró por el enlace de una vendedora: el botón principal es con ella
+                    vendedoraPorDefecto = elegida.nombre;
+                    textoPrincipal = 'Enviar pedido a ' + elegida.nombre;
+                    el('pedido-eleccion-titulo').textContent = 'O si preferís, hablá con otra persona:';
+                    lista.forEach(function (v) {
+                        if (v.nombre !== elegida.nombre) agregarBoton('Pedir con ' + v.nombre, v.nombre);
+                    });
+                    agregarBoton('Pedir con la primera disponible', '');
+                } else {
+                    textoPrincipal = 'Enviar pedido (te atiende la primera disponible)';
+                    el('pedido-eleccion-titulo').textContent = 'O elegí con quién querés hablar:';
+                    lista.forEach(function (v) { agregarBoton('Pedir con ' + v.nombre, v.nombre); });
+                }
+
+                el('pedido-enviar').textContent = textoPrincipal;
+                el('pedido-eleccion').hidden = false;
             })
             .catch(function () { /* sin la lista se usa la primera disponible */ });
     }
@@ -270,8 +284,13 @@
         caja.hidden = !texto;
     }
 
-    el('pedido-form').addEventListener('submit', function (e) {
-        e.preventDefault();
+    function bloquearBotones(bloquear) {
+        var botones = app.querySelectorAll('#pedido-form button');
+        for (var n = 0; n < botones.length; n++) botones[n].disabled = bloquear;
+    }
+
+    // vendedora: nombre de quien atiende, o '' para la primera disponible (por turnos)
+    function enviar(vendedora) {
         mostrarError('');
 
         var nombre = el('pedido-nombre').value.trim();
@@ -284,9 +303,9 @@
         var items = leer();
         if (items.length === 0) { mostrar('vacio'); return; }
 
-        var boton = el('pedido-enviar');
-        boton.disabled = true;
-        boton.textContent = 'Enviando...';
+        var principal = el('pedido-enviar');
+        bloquearBotones(true);
+        principal.textContent = 'Enviando...';
 
         fetch('/api/Tienda/pedidos', {
             method: 'POST',
@@ -296,7 +315,7 @@
                 celular: celular,
                 nota: el('pedido-nota').value.trim(),
                 web: el('pedido-web').value,
-                vendedora: el('pedido-vendedora').value,
+                vendedora: vendedora || '',
                 items: items.map(function (i) { return { productoId: i.id, cantidad: i.cant }; })
             })
         })
@@ -314,10 +333,15 @@
             })
             .catch(function (err) {
                 mostrarError(err && err.message ? err.message : 'No pudimos enviar el pedido. Probá de nuevo.');
-                boton.disabled = false;
-                boton.textContent = 'Enviar pedido por WhatsApp';
+                bloquearBotones(false);
+                principal.textContent = textoPrincipal;
                 cargarCarrito(); // por si cambió el stock
             });
+    }
+
+    el('pedido-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        enviar(vendedoraPorDefecto);
     });
 
     function mostrarListo(res) {

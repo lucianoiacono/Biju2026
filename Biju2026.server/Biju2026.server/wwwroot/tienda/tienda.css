@@ -587,3 +587,28 @@ textarea {
     font-size: 0.9rem;
     z-index: 20;
 }
+
+/* Elegir con quién hablar */
+.eleccion {
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px dashed var(--borde);
+}
+
+.eleccion__titulo {
+    margin: 0 0 10px;
+    font-size: 0.9rem;
+    color: var(--suave);
+    text-align: center;
+}
+
+.eleccion__botones {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.formulario .eleccion__botones .boton {
+    margin-top: 0;
+    width: 100%;
+}
