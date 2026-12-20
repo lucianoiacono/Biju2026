@@ -322,6 +322,8 @@
             .then(function (r) {
                 if (r.ok) return r.json();
                 if (r.status === 429) throw new Error('Hiciste muchos pedidos seguidos. Esperá unos minutos y probá de nuevo.');
+                // Un error del servidor nunca se muestra tal cual: puede traer datos técnicos
+                if (r.status >= 500) throw new Error('Tuvimos un problema para guardar tu pedido. Probá de nuevo en unos minutos.');
                 return r.text().then(function (t) {
                     var texto = (t || '').replace(/^"|"$/g, '');
                     throw new Error(texto || 'No pudimos enviar el pedido. Probá de nuevo.');
