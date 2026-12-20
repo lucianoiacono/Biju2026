@@ -26,7 +26,7 @@
             </div>
             <div class="summary-card">
                 <span class="summary-card__label">Total facturado hoy</span>
-                <span class="summary-card__value">$@totalHoy.ToString("N2")</span>
+                <span class="summary-card__value">$@totalHoy.ToString("N2", Formato.Arg)</span>
             </div>
         </section>
 
@@ -92,11 +92,11 @@
                                 <div class="month-group__meta">
                                     <span>@grupo.Count() venta(s)</span>
                                     <span class="month-group__separator">·</span>
-                                    <span>Total $@grupo.Sum(v => v.MontoTotal).ToString("N2")</span>
+                                    <span>Total $@grupo.Sum(v => v.MontoTotal).ToString("N2", Formato.Arg)</span>
                                     @if (grupo.Any(v => SaldoPendiente(v) > 0))
                                     {
                                         <span class="month-group__separator">·</span>
-                                        <span class="month-group__deuda">Pendiente $@grupo.Sum(v => SaldoPendiente(v)).ToString("N2")</span>
+                                        <span class="month-group__deuda">Pendiente $@grupo.Sum(v => SaldoPendiente(v)).ToString("N2", Formato.Arg)</span>
                                     }
                                 </div>
                             </div>
@@ -121,12 +121,12 @@
                                                 <td class="text-nowrap">@venta.Fecha.ToString("dd/MM/yyyy HH:mm")</td>
                                                 <td class="text-nowrap">@NombreCliente(venta)</td>
                                                 <td class="text-nowrap">@(string.IsNullOrWhiteSpace(venta.MedioPago) ? "—" : venta.MedioPago)</td>
-                                                <td class="text-end text-nowrap fw-semibold">$@venta.MontoTotal.ToString("N2")</td>
+                                                <td class="text-end text-nowrap fw-semibold">$@venta.MontoTotal.ToString("N2", Formato.Arg)</td>
                                                 <td class="text-end text-nowrap">
                                                     @if (saldo > 0)
                                                     {
                                                         <span class="estado-badge estado-badge--debe">Debe</span>
-                                                        <span class="saldo-inline">$@saldo.ToString("N2")</span>
+                                                        <span class="saldo-inline">$@saldo.ToString("N2", Formato.Arg)</span>
                                                     }
                                                     else
                                                     {
@@ -175,8 +175,8 @@
                                                                                 <tr>
                                                                                     <td style="text-align: left; padding: 1rem 1.25rem 1rem 2rem;">@NombreProducto(detalle)</td>
                                                                                     <td style="text-align: center; padding: 1rem 1.25rem;">@detalle.Cantidad</td>
-                                                                                    <td style="text-align: right; padding: 1rem 1.25rem;">$@detalle.PrecioUnitario.ToString("N2")</td>
-                                                                                    <td class="fw-semibold" style="text-align: right; padding: 1rem 1.75rem 1rem 1.25rem;">$@((detalle.Cantidad * detalle.PrecioUnitario).ToString("N2"))</td>
+                                                                                    <td style="text-align: right; padding: 1rem 1.25rem;">$@detalle.PrecioUnitario.ToString("N2", Formato.Arg)</td>
+                                                                                    <td class="fw-semibold" style="text-align: right; padding: 1rem 1.75rem 1rem 1.25rem;">$@((detalle.Cantidad * detalle.PrecioUnitario).ToString("N2", Formato.Arg))</td>
                                                                                 </tr>
                                                                             }
                                                                         </tbody>
@@ -187,15 +187,15 @@
                                                             <div class="pago-resumen" style="margin-top: 1.5rem; gap: 1.15rem;">
                                                                 <div class="pago-resumen__item" style="padding: 1.1rem 1.25rem;">
                                                                     <span class="pago-resumen__label">Monto total</span>
-                                                                    <span class="pago-resumen__value">$@venta.MontoTotal.ToString("N2")</span>
+                                                                    <span class="pago-resumen__value">$@venta.MontoTotal.ToString("N2", Formato.Arg)</span>
                                                                 </div>
                                                                 <div class="pago-resumen__item" style="padding: 1.1rem 1.25rem;">
                                                                     <span class="pago-resumen__label">Monto abonado</span>
-                                                                    <span class="pago-resumen__value">$@venta.MontoAbonado.ToString("N2")</span>
+                                                                    <span class="pago-resumen__value">$@venta.MontoAbonado.ToString("N2", Formato.Arg)</span>
                                                                 </div>
                                                                 <div class="pago-resumen__item @(saldo > 0 ? "pago-resumen__item--pendiente" : "")" style="padding: 1.1rem 1.25rem;">
                                                                     <span class="pago-resumen__label">Saldo pendiente</span>
-                                                                    <span class="pago-resumen__value">$@saldo.ToString("N2")</span>
+                                                                    <span class="pago-resumen__value">$@saldo.ToString("N2", Formato.Arg)</span>
                                                                 </div>
                                                             </div>
 
@@ -224,7 +224,7 @@
                                                                                 {
                                                                                     <tr>
                                                                                         <td style="text-align: left; padding: 1rem 1.25rem 1rem 2rem;">@pago.Fecha.ToString("dd/MM/yyyy HH:mm")</td>
-                                                                                        <td class="fw-semibold" style="text-align: right; padding: 1rem 1.75rem 1rem 1.25rem; width: 220px;">$@pago.Monto.ToString("N2")</td>
+                                                                                        <td class="fw-semibold" style="text-align: right; padding: 1rem 1.75rem 1rem 1.25rem; width: 220px;">$@pago.Monto.ToString("N2", Formato.Arg)</td>
                                                                                     </tr>
                                                                                 }
                                                                             </tbody>
@@ -366,8 +366,7 @@
 
     decimal SaldoPendiente(VentaHistorialDTO venta)
     {
-        var saldo = venta.MontoTotal - venta.MontoAbonado;
-        return saldo < 0 ? 0 : saldo;
+        return venta.Saldo();
     }
 
     decimal? MontoPagoInput(VentaHistorialDTO venta)
@@ -384,8 +383,10 @@
             return;
         }
 
-        if (decimal.TryParse(texto, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.CurrentCulture, out var valor)
-            || decimal.TryParse(texto, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out valor))
+        // Un campo type="number" siempre entrega el valor con punto decimal ("2000.5").
+        // Se prueba primero así; la coma solo como respaldo.
+        if (decimal.TryParse(texto, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var valor)
+            || decimal.TryParse(texto, System.Globalization.NumberStyles.Number, Formato.Arg, out valor))
         {
             pagosEdicion[ventaId] = valor;
         }
@@ -400,18 +401,8 @@
 
     List<PagoVentaHistorialDTO> PagosDeVenta(VentaHistorialDTO venta)
     {
-        if (venta.Pagos != null && venta.Pagos.Count > 0)
-            return venta.Pagos;
-
-        if (venta.MontoAbonado > 0)
-        {
-            return new List<PagoVentaHistorialDTO>
-            {
-                new PagoVentaHistorialDTO { Fecha = venta.Fecha, Monto = venta.MontoAbonado }
-            };
-        }
-
-        return new List<PagoVentaHistorialDTO>();
+        // Incluye el cobro inicial aunque la venta sea anterior a la tabla de pagos
+        return venta.PagosCompletos();
     }
 
     async Task GuardarPago(VentaHistorialDTO venta)

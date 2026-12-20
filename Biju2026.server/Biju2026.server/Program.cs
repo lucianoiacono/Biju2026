@@ -1,145 +1,64 @@
-//using Biju2026.BD.Datos;
-//using Biju2026.server.Client.Pages;
-//using Biju2026.server.Components;
-//using Microsoft.EntityFrameworkCore;
-//using System.Text.Json.Serialization;
-//using Biju2026.Repositorio;
+﻿using Biju2026.BD.Datos;
+using Biju2026.Repositorio;
+using Microsoft.EntityFrameworkCore;
 
-//// Inyección del repositorio genérico
+var builder = WebApplication.CreateBuilder(args);
 
-////profe
-//var builder = WebApplication.CreateBuilder(args);
+#region Servicios
 
-//builder.Services.AddControllersWithViews();
-//builder.Services.AddRazorPages();
-//builder.Services.AddScoped(typeof(IRepositorio<>), typeof(Repositorio<>));
+// Conexión a SQL Server
+var connectionString = builder.Configuration.GetConnectionString("connSql")
+    ?? throw new InvalidOperationException("La conexión a la base de datos no funciona.");
 
-//// Conexión a la Base de Datos
-//string connectionString = builder.Configuration.GetConnectionString("ConnSqlServer")
-//    ?? throw new InvalidOperationException("No existe la conexión con la base de datos.");
-//builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlServer(connectionString));
+builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlServer(connectionString));
 
-//// Servicios de Controladores y Vistas
-//builder.Services.AddControllersWithViews()
-//    .AddJsonOptions(options =>
-//    {
-//        options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
-//    });
-//builder.Services.AddRazorPages();
+builder.Services.AddSwaggerGen();
 
-//// Servicios de Swagger para pruebas de API
-//builder.Services.AddEndpointsApiExplorer();
-//builder.Services.AddSwaggerGen();
+// Controladores de la API y páginas que necesita Blazor WebAssembly
+builder.Services.AddControllers().AddJsonOptions(opciones =>
+{
+    opciones.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
+});
+builder.Services.AddRazorPages();
 
-//// Componentes interactivos de Blazor
-//builder.Services.AddRazorComponents()
-//    .AddInteractiveServerComponents()
-//    .AddInteractiveWebAssemblyComponents();
+// Repositorios
+builder.Services.AddScoped<IProductoRepositorio, ProductoRepositorio>();
+builder.Services.AddScoped<IClienteRepositorio, ClienteRepositorio>();
+builder.Services.AddScoped<IVentaRepositorio, VentaRepositorio>();
+builder.Services.AddScoped(typeof(IRepositorio<>), typeof(Repositorio<>));
 
-////profe
-//var app = builder.Build();
+#endregion
 
-//app.MapControllers();
+var app = builder.Build();
 
-//if (!app.Environment.IsDevelopment())
-//{
-//    app.UseExceptionHandler("/Error");
-//    app.UseHsts();
-//    app.UseSwagger();
-//    app.UseSwaggerUI();
-//}
+#region Middleware
 
-//app.UseHttpsRedirection();
-//app.UseBlazorFrameworkFiles();
-//app.UseStaticFiles();
+if (app.Environment.IsDevelopment())
+{
+    app.UseWebAssemblyDebugging();
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+else
+{
+    app.UseExceptionHandler("/Error");
+    app.UseHsts();
+}
 
+app.UseHttpsRedirection();
 
-//app.UseRouting();
+// El servidor también entrega las pantallas del cliente Blazor WebAssembly
+app.UseBlazorFrameworkFiles();
+app.UseStaticFiles();
 
-//app.MapRazorPages();
-//app.MapControllers();
-//app.MapFallbackToFile("index.html");
+app.UseRouting();
 
-//// Configuración del pipeline HTTP
-////if (app.Environment.IsDevelopment())
-////{
-////    app.UseWebAssemblyDebugging();
-////    app.UseSwagger();
-////    app.UseSwaggerUI();
-////}
-////else
-////{
-////    app.UseExceptionHandler("/Error", createScopeForErrors: true);
-////    app.UseHsts();
-////}
+app.MapRazorPages();
+app.MapControllers();
 
-////app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
-////app.UseHttpsRedirection();
-////app.UseAntiforgery();
+// Cualquier ruta que no sea de la API vuelve al index del frontend
+app.MapFallbackToFile("index.html");
 
-////app.MapControllers();
-////app.MapStaticAssets();
+#endregion
 
-////app.MapRazorComponents<App>()
-////    .AddInteractiveServerRenderMode()
-////    .AddInteractiveWebAssemblyRenderMode()
-////    .AddAdditionalAssemblies(typeof(Biju2026.server.Client._Imports).Assembly);
-
-//app.Run();
-//using Biju2026.BD.Datos;
-//using Biju2026.server.Client.Pages;
-//using Biju2026.server.Components;
-//using Microsoft.EntityFrameworkCore;
-//using System.Text.Json.Serialization;
-//var builder = WebApplication.CreateBuilder(args);
-
-//// Conexión a la Base de Datos
-//string connectionString = builder.Configuration.GetConnectionString("ConnSqlServer")
-//    ?? throw new InvalidOperationException("No existe la conexión con la base de datos.");
-//builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlServer(connectionString));
-
-//// Servicios de Controladores y Vistas
-//builder.Services.AddControllersWithViews()
-//    .AddJsonOptions(options =>
-//    {
-//        options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
-//    });
-//builder.Services.AddRazorPages();
-
-//// Servicios de Swagger para pruebas de API
-//builder.Services.AddEndpointsApiExplorer();
-//builder.Services.AddSwaggerGen();
-
-//// Componentes interactivos de Blazor
-//builder.Services.AddRazorComponents()
-//    .AddInteractiveServerComponents()
-//    .AddInteractiveWebAssemblyComponents();
-
-//var app = builder.Build();
-
-//// Configuración del pipeline HTTP
-//if (app.Environment.IsDevelopment())
-//{
-//    app.UseWebAssemblyDebugging();
-//    app.UseSwagger();
-//    app.UseSwaggerUI();
-//}
-//else
-//{
-//    app.UseExceptionHandler("/Error", createScopeForErrors: true);
-//    app.UseHsts();
-//}
-
-//app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
-//app.UseHttpsRedirection();
-//app.UseAntiforgery();
-
-//app.MapControllers();
-//app.MapStaticAssets();
-
-//app.MapRazorComponents<App>()
-//    .AddInteractiveServerRenderMode()
-//    .AddInteractiveWebAssemblyRenderMode()
-//    .AddAdditionalAssemblies(typeof(Biju2026.server.Client._Imports).Assembly);
-
-//app.Run();
+app.Run();

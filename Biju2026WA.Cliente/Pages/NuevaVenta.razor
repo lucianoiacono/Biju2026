@@ -141,8 +141,8 @@
                                                     </div>
                                                 </td>
                                                 <td class="text-center">@detalle.Cantidad</td>
-                                                <td class="text-end">$@detalle.PrecioUnitario</td>
-                                                <td class="text-end fw-semibold">$@(detalle.Cantidad * detalle.PrecioUnitario)</td>
+                                                <td class="text-end">@Formato.Moneda(detalle.PrecioUnitario)</td>
+                                                <td class="text-end fw-semibold">@Formato.Moneda(detalle.Cantidad * detalle.PrecioUnitario)</td>
                                                 <td class="text-end text-nowrap">
                                                     <button class="btn btn-sm btn-icon" title="Restar una unidad" @onclick="() => Restar(detalle)">−</button>
                                                     <button class="btn btn-sm btn-icon" title="Sumar una unidad" @onclick="() => Sumar(detalle)">+</button>
@@ -157,7 +157,7 @@
 
                         <div class="total-block">
                             <span class="total-block__label">Total</span>
-                            <span class="total-block__value">$@nuevaVenta.MontoTotal</span>
+                            <span class="total-block__value">@Formato.Moneda(nuevaVenta.MontoTotal)</span>
                         </div>
 
                         <div class="payment-section">
@@ -173,7 +173,7 @@
                                 {
                                     <div class="pending-balance" role="status">
                                         <span>Pago parcial (seña)</span>
-                                        <strong>Saldo pendiente: $@(nuevaVenta.MontoTotal - nuevaVenta.MontoAbonado)</strong>
+                                        <strong>Saldo pendiente: @Formato.Moneda(nuevaVenta.MontoTotal - nuevaVenta.MontoAbonado)</strong>
                                     </div>
                                 }
                             </div>

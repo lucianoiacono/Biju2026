@@ -65,19 +65,48 @@ namespace Biju2026.Repositorio
             using var transaccion = await _context.Database.BeginTransactionAsync();
             try
             {
-                // 1. Validar y descontar el stock
+                if (venta.Detalles == null || venta.Detalles.Count == 0)
+                    throw new InvalidOperationException("La venta debe tener al menos un producto.");
+
+                // 1. Validar y descontar el stock. El precio y el total los define el servidor
+                //    con el precio actual del producto: no se confía en lo que llegue del navegador.
+                decimal total = 0;
                 foreach (var detalle in venta.Detalles)
                 {
+                    if (detalle.Cantidad <= 0)
+                        throw new InvalidOperationException("La cantidad de cada producto debe ser mayor a cero.");
+
                     var producto = await _context.Productos.FindAsync(detalle.ProductoId);
 
                     if (producto == null)
                         throw new InvalidOperationException($"El producto con Id {detalle.ProductoId} no existe.");
+
+                    if (!producto.Activo)
+                        throw new InvalidOperationException($"El producto '{producto.Nombre}' no está disponible para la venta.");
 
                     if (producto.Stock < detalle.Cantidad)
                         throw new InvalidOperationException(
                             $"Stock insuficiente de '{producto.Nombre}': pediste {detalle.Cantidad} y quedan {producto.Stock}.");
 
                     producto.Stock -= detalle.Cantidad;
+
+                    detalle.PrecioUnitario = producto.Precio;
+                    detalle.Producto = null;
+                    detalle.Venta = null;
+                    total += detalle.Cantidad * producto.Precio;
+                }
+
+                venta.MontoTotal = total;
+
+                if (venta.MontoAbonado < 0 || venta.MontoAbonado > venta.MontoTotal)
+                    throw new InvalidOperationException("El monto cobrado no puede ser negativo ni mayor al total de la venta.");
+
+                // El cobro inicial (seña o pago total) queda registrado como un pago más,
+                // así el historial de pagos suma siempre lo que figura como abonado.
+                venta.Pagos = new List<PagoVenta>();
+                if (venta.MontoAbonado > 0)
+                {
+                    venta.Pagos.Add(new PagoVenta { Fecha = venta.Fecha, Monto = venta.MontoAbonado });
                 }
                 // 1. Buscamos el primer usuario que exista en la base de datos que está usando la API
                 var usuarioReal = _context.Usuarios.FirstOrDefault();

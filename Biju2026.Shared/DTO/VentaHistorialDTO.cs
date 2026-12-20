@@ -16,6 +16,30 @@ namespace Biju2026.Shared.DTO
         public ClienteHistorialDTO? Cliente { get; set; }
         public List<DetalleVentaHistorialDTO> Detalles { get; set; } = new List<DetalleVentaHistorialDTO>();
         public List<PagoVentaHistorialDTO> Pagos { get; set; } = new List<PagoVentaHistorialDTO>();
+
+        // Lo que todavía falta cobrar (nunca negativo).
+        public decimal Saldo()
+        {
+            var saldo = MontoTotal - MontoAbonado;
+            return saldo < 0 ? 0 : saldo;
+        }
+
+        // Todos los pagos de la venta, del más nuevo al más viejo.
+        // Si lo abonado es más que la suma de los pagos registrados, la diferencia es el cobro
+        // inicial (seña o pago total al vender): las ventas anteriores a la tabla de pagos no
+        // lo tienen guardado como pago, y de esta forma también aparece en la lista.
+        public List<PagoVentaHistorialDTO> PagosCompletos()
+        {
+            var lista = new List<PagoVentaHistorialDTO>(Pagos ?? new List<PagoVentaHistorialDTO>());
+            var cobroInicial = MontoAbonado - lista.Sum(p => p.Monto);
+
+            if (cobroInicial > 0)
+            {
+                lista.Add(new PagoVentaHistorialDTO { Id = 0, Fecha = Fecha, Monto = cobroInicial });
+            }
+
+            return lista.OrderByDescending(p => p.Fecha).ThenByDescending(p => p.Id).ToList();
+        }
     }
 
     public class ClienteHistorialDTO

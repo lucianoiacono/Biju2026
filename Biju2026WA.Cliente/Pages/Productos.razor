@@ -137,7 +137,7 @@
                                                         }
                                                     </div>
                                                 </td>
-                                                <td class="text-end">$@producto.Precio.ToString("N2")</td>
+                                                <td class="text-end">$@producto.Precio.ToString("N2", Formato.Arg)</td>
                                                 <td class="text-end">
                                                     <div class="stock-cell">
                                                         <span class="stock-value @(sinStock || stockBajo ? "stock-value--bajo" : string.Empty)">@producto.Stock</span>
