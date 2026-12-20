@@ -5,6 +5,7 @@
 
 @inject IHttpServicio Http
 @inject SesionServicio Sesion
+@inject NavigationManager Navegacion
 
 <PageTitle>Usuarios</PageTitle>
 
@@ -72,6 +73,7 @@
                                         <tr>
                                             <th>Usuario</th>
                                             <th>Rol</th>
+                                            <th>WhatsApp de la tienda</th>
                                             <th></th>
                                         </tr>
                                     </thead>
@@ -82,7 +84,19 @@
                                                 <td>@u.Nombre</td>
                                                 <td>@(string.IsNullOrEmpty(u.Rol) ? Roles.Vendedora : u.Rol)</td>
                                                 <td>
+                                                    @if (string.IsNullOrEmpty(u.WhatsApp))
+                                                    {
+                                                        <span class="texto-suave">Sin número (no recibe pedidos)</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <div>@u.WhatsApp</div>
+                                                        <div class="enlace-personal">Su enlace: @EnlacePersonal(u)</div>
+                                                    }
+                                                </td>
+                                                <td>
                                                     <div class="acciones">
+                                                        <button type="button" class="boton-chico" @onclick="() => AbrirWhatsApp(u)">WhatsApp</button>
                                                         <button type="button" class="boton-chico" @onclick="() => AbrirCambio(u)">Cambiar contraseña</button>
                                                         @if (u.Nombre != Sesion.Nombre)
                                                         {
@@ -91,10 +105,22 @@
                                                     </div>
                                                 </td>
                                             </tr>
+                                            @if (editandoWhatsApp?.Id == u.Id)
+                                            {
+                                                <tr>
+                                                    <td colspan="4">
+                                                        <div class="fila-cambio">
+                                                            <input type="tel" class="entrada" placeholder="Ej: 5493515551234 (vacío = no recibe pedidos)" @bind="whatsAppNuevo" autocomplete="off" />
+                                                            <button type="button" class="boton-chico" @onclick="GuardarWhatsApp">Guardar</button>
+                                                            <button type="button" class="boton-chico" @onclick="CerrarWhatsApp">Cancelar</button>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            }
                                             @if (cambiando?.Id == u.Id)
                                             {
                                                 <tr>
-                                                    <td colspan="3">
+                                                    <td colspan="4">
                                                         <div class="fila-cambio">
                                                             <input type="password" class="entrada" placeholder="Nueva contraseña (mínimo 8)" @bind="claveNueva" autocomplete="new-password" />
                                                             <button type="button" class="boton-chico" @onclick="GuardarCambio">Guardar</button>
@@ -125,6 +151,8 @@
     UsuarioCrearDTO nuevo = new UsuarioCrearDTO();
     UsuarioDTO? cambiando;
     string claveNueva = "";
+    UsuarioDTO? editandoWhatsApp;
+    string whatsAppNuevo = "";
 
     protected override async Task OnInitializedAsync()
     {
@@ -197,6 +225,47 @@
 
         mensajeExito = $"Se cambió la contraseña de '{cambiando.Nombre}'.";
         CerrarCambio();
+    }
+
+    void AbrirWhatsApp(UsuarioDTO usuario)
+    {
+        editandoWhatsApp = usuario;
+        whatsAppNuevo = usuario.WhatsApp;
+    }
+
+    void CerrarWhatsApp()
+    {
+        editandoWhatsApp = null;
+        whatsAppNuevo = "";
+    }
+
+    async Task GuardarWhatsApp()
+    {
+        if (editandoWhatsApp == null)
+            return;
+
+        mensajeError = "";
+        mensajeExito = "";
+
+        var respuesta = await Http.PutAsync<WhatsAppDTO, UsuarioDTO>(
+            $"api/Usuarios/{editandoWhatsApp.Id}/whatsapp",
+            new WhatsAppDTO { WhatsApp = whatsAppNuevo });
+
+        if (respuesta.Error)
+        {
+            mensajeError = TextoError(respuesta.MensajeError, "No se pudo guardar el número.");
+            return;
+        }
+
+        mensajeExito = $"Se guardó el WhatsApp de '{editandoWhatsApp.Nombre}'.";
+        CerrarWhatsApp();
+        await Cargar();
+    }
+
+    // Enlace de la tienda que cada vendedora puede compartir: los pedidos de ahí le llegan a ella
+    string EnlacePersonal(UsuarioDTO usuario)
+    {
+        return Navegacion.BaseUri + "?v=" + Uri.EscapeDataString(usuario.Nombre);
     }
 
     async Task Borrar(UsuarioDTO usuario)

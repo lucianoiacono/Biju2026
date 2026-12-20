@@ -33,6 +33,11 @@
             <label for="pedido-celular">Tu celular (con código de área)</label>
             <input id="pedido-celular" name="celular" type="tel" maxlength="25" autocomplete="tel" inputmode="tel" placeholder="Ej: 351 555 1234" required />
 
+            <div id="pedido-vendedora-campo" hidden>
+                <label for="pedido-vendedora">¿Con quién querés hacer el pedido?</label>
+                <select id="pedido-vendedora"></select>
+            </div>
+
             <label for="pedido-nota">Nota (opcional)</label>
             <textarea id="pedido-nota" name="nota" maxlength="300" rows="3" placeholder="Color, talle, horario para retirar..."></textarea>
 

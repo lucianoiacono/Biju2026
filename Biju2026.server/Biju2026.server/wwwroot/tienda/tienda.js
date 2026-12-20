@@ -77,6 +77,17 @@
         if (id > 0) agregar(id, stock);
     });
 
+    // Si entró por el enlace personal de una vendedora (?v=nombre), se acuerda de ella
+    var CLAVE_VENDEDORA = 'safetypin.vendedora';
+    try {
+        var enlace = new URLSearchParams(window.location.search).get('v');
+        if (enlace && enlace.trim()) localStorage.setItem(CLAVE_VENDEDORA, enlace.trim().slice(0, 50));
+    } catch (e) { /* sin almacenamiento: se usa la primera disponible */ }
+
+    function vendedoraGuardada() {
+        try { return localStorage.getItem(CLAVE_VENDEDORA) || ''; } catch (e) { return ''; }
+    }
+
     actualizarContador();
 
     // ---------- Página del carrito ----------
@@ -101,6 +112,35 @@
         if (clase) nodo.className = clase;
         if (texto !== undefined) nodo.textContent = texto;
         return nodo;
+    }
+
+    // Lista de quienes atienden pedidos. Si no hay ninguna cargada, no se muestra la opción.
+    function cargarVendedoras() {
+        fetch('/api/Tienda/vendedoras')
+            .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+            .then(function (lista) {
+                if (!lista.length) return;
+
+                var select = el('pedido-vendedora');
+                select.textContent = '';
+
+                var primera = document.createElement('option');
+                primera.value = '';
+                primera.textContent = 'La primera disponible';
+                select.appendChild(primera);
+
+                var guardada = vendedoraGuardada().toLowerCase();
+                lista.forEach(function (v) {
+                    var opcion = document.createElement('option');
+                    opcion.value = v.nombre;
+                    opcion.textContent = v.nombre;
+                    if (v.nombre.toLowerCase() === guardada) opcion.selected = true;
+                    select.appendChild(opcion);
+                });
+
+                el('pedido-vendedora-campo').hidden = false;
+            })
+            .catch(function () { /* sin la lista se usa la primera disponible */ });
     }
 
     function cargarCarrito() {
@@ -256,6 +296,7 @@
                 celular: celular,
                 nota: el('pedido-nota').value.trim(),
                 web: el('pedido-web').value,
+                vendedora: el('pedido-vendedora').value,
                 items: items.map(function (i) { return { productoId: i.id, cantidad: i.cant }; })
             })
         })
@@ -300,5 +341,6 @@
         }
     }
 
+    cargarVendedoras();
     cargarCarrito();
 })();

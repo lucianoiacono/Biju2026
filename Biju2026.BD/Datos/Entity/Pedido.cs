@@ -29,6 +29,9 @@ namespace Biju2026.BD.Datos.Entity
         [Column(TypeName = "decimal(18,2)")]
         public decimal Total { get; set; }
 
+        // Vendedora que atiende el pedido (vacío si no se pudo asignar)
+        public int? UsuarioId { get; set; }
+
         public List<PedidoItem> Items { get; set; } = new List<PedidoItem>();
     }
 

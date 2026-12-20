@@ -31,7 +31,7 @@ namespace Biju2026.server.Controllers
         {
             var usuarios = await _context.Usuarios
                 .OrderBy(u => u.Nombre)
-                .Select(u => new UsuarioDTO { Id = u.Id, Nombre = u.Nombre, Rol = u.Rol })
+                .Select(u => new UsuarioDTO { Id = u.Id, Nombre = u.Nombre, Rol = u.Rol, WhatsApp = u.WhatsApp })
                 .ToListAsync();
 
             return Ok(usuarios);
@@ -85,6 +85,26 @@ namespace Biju2026.server.Controllers
             return Ok(new UsuarioDTO { Id = usuario.Id, Nombre = usuario.Nombre, Rol = usuario.Rol });
         }
 
+        // PUT: api/Usuarios/5/whatsapp
+        // Vacío = esa persona no recibe pedidos de la tienda.
+        [HttpPut("{id:int}/whatsapp")]
+        public async Task<ActionResult<UsuarioDTO>> CambiarWhatsApp(int id, [FromBody] WhatsAppDTO dto)
+        {
+            var digitos = new string((dto?.WhatsApp ?? string.Empty).Where(char.IsDigit).ToArray());
+
+            if (digitos.Length != 0 && (digitos.Length < 10 || digitos.Length > 15))
+                return BadRequest("El número debe tener entre 10 y 15 dígitos, con código de país. Ej: 5493515551234.");
+
+            var usuario = await _context.Usuarios.FirstOrDefaultAsync(u => u.Id == id);
+            if (usuario == null)
+                return NotFound("Usuario no encontrado.");
+
+            usuario.WhatsApp = digitos;
+            await _context.SaveChangesAsync();
+
+            return Ok(new UsuarioDTO { Id = usuario.Id, Nombre = usuario.Nombre, Rol = usuario.Rol, WhatsApp = usuario.WhatsApp });
+        }
+
         // DELETE: api/Usuarios/5
         // Solo se puede borrar un usuario que todavía no cargó ventas ni clientes.
         [HttpDelete("{id:int}")]
@@ -98,7 +118,8 @@ namespace Biju2026.server.Controllers
                 return NotFound("Usuario no encontrado.");
 
             var tieneDatos = await _context.Ventas.AnyAsync(v => v.UsuarioId == id)
-                || await _context.Clientes.AnyAsync(c => c.UsuarioId == id);
+                || await _context.Clientes.AnyAsync(c => c.UsuarioId == id)
+                || await _context.Pedidos.AnyAsync(p => p.UsuarioId == id);
 
             if (tieneDatos)
                 return BadRequest("Este usuario ya tiene ventas o clientes cargados, así que no se puede borrar.");

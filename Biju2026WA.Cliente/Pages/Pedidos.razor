@@ -4,6 +4,7 @@
 @using Biju2026.Servicios.servicioHTTP
 
 @inject IHttpServicio Http
+@inject SesionServicio Sesion
 
 <PageTitle>Pedidos</PageTitle>
 
@@ -51,6 +52,10 @@
                                 <h2 class="pedido__titulo">Pedido #@p.Id · @p.Nombre</h2>
                                 <p class="pedido__datos">
                                     @p.Fecha.ToString("dd/MM/yyyy HH:mm") · @p.Celular
+                                    @if (!string.IsNullOrEmpty(p.Vendedora))
+                                    {
+                                        <span> · Atiende: <strong>@p.Vendedora</strong></span>
+                                    }
                                     @if (EnlaceWhatsApp(p.Celular) is string enlace)
                                     {
                                         <span> · <a href="@enlace" target="_blank" rel="noopener noreferrer">Escribirle</a></span>
@@ -78,6 +83,16 @@
                         <div class="pedido__pie">
                             <strong>Total @Formato.Moneda(p.Total)</strong>
                             <div class="acciones">
+                                @if (Sesion.Actual.EsAdmin && usuarios.Count > 0)
+                                {
+                                    <select class="entrada entrada--chica" value="@(p.UsuarioId?.ToString() ?? "")" @onchange="e => Asignar(p, e.Value?.ToString())">
+                                        <option value="">Asignar a...</option>
+                                        @foreach (var u in usuarios)
+                                        {
+                                            <option value="@u.Id">@u.Nombre</option>
+                                        }
+                                    </select>
+                                }
                                 @if (p.Estado == EstadoPedido.Nuevo)
                                 {
                                     <button type="button" class="boton-chico" @onclick="() => Cambiar(p, EstadoPedido.Confirmado)">Confirmar</button>
@@ -109,6 +124,7 @@
     string filtro = Pendientes;
 
     List<PedidoDTO> pedidos = new List<PedidoDTO>();
+    List<UsuarioDTO> usuarios = new List<UsuarioDTO>();
 
     List<PedidoDTO> Visibles
     {
@@ -132,6 +148,13 @@
 
     async Task Cargar()
     {
+        // Para reasignar pedidos (solo lo usa el admin)
+        if (Sesion.Actual.EsAdmin)
+        {
+            var resUsuarios = await Http.GetAsync<List<UsuarioDTO>>("api/Usuarios");
+            usuarios = resUsuarios.Respuesta ?? new List<UsuarioDTO>();
+        }
+
         var respuesta = await Http.GetAsync<List<PedidoDTO>>("api/Pedidos");
 
         if (respuesta.Error)
@@ -155,6 +178,27 @@
         }
 
         pedido.Estado = estado;
+    }
+
+    async Task Asignar(PedidoDTO pedido, string? valor)
+    {
+        if (!int.TryParse(valor, out var usuarioId))
+            return;
+
+        mensajeError = "";
+
+        var respuesta = await Http.PutAsync<AsignarPedidoDTO, PedidoDTO>(
+            $"api/Pedidos/{pedido.Id}/vendedora",
+            new AsignarPedidoDTO { UsuarioId = usuarioId });
+
+        if (respuesta.Error)
+        {
+            mensajeError = "No se pudo reasignar el pedido.";
+            return;
+        }
+
+        pedido.UsuarioId = respuesta.Respuesta?.UsuarioId;
+        pedido.Vendedora = respuesta.Respuesta?.Vendedora ?? string.Empty;
     }
 
     // Arma el enlace para escribirle al cliente. Si el número no parece de Argentina, no se muestra.

@@ -9,6 +9,10 @@ namespace Biju2026.Shared.DTO
         public string Nombre { get; set; } = string.Empty;
         public string Celular { get; set; } = string.Empty;
         public string Nota { get; set; } = string.Empty;
+
+        // Nombre de la vendedora elegida; vacío = la primera disponible (por turnos)
+        public string? Vendedora { get; set; }
+
         public List<PedidoItemCrearDTO> Items { get; set; } = new List<PedidoItemCrearDTO>();
 
         // Campo oculto que una persona real nunca completa (trampa para robots)
@@ -38,6 +42,8 @@ namespace Biju2026.Shared.DTO
         public string Nota { get; set; } = string.Empty;
         public string Estado { get; set; } = string.Empty;
         public decimal Total { get; set; }
+        public int? UsuarioId { get; set; }
+        public string Vendedora { get; set; } = string.Empty;
         public List<PedidoItemDTO> Items { get; set; } = new List<PedidoItemDTO>();
     }
 
@@ -46,6 +52,17 @@ namespace Biju2026.Shared.DTO
         public string NombreProducto { get; set; } = string.Empty;
         public decimal PrecioUnitario { get; set; }
         public int Cantidad { get; set; }
+    }
+
+    public class AsignarPedidoDTO
+    {
+        public int UsuarioId { get; set; }
+    }
+
+    // Vendedoras que atienden pedidos de la tienda (solo el nombre, nunca el número)
+    public class VendedoraPublicaDTO
+    {
+        public string Nombre { get; set; } = string.Empty;
     }
 
     public class EstadoPedidoDTO

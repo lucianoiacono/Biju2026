@@ -60,6 +60,21 @@ namespace Biju2026.server.Controllers
             }).ToList());
         }
 
+        // GET: api/Tienda/vendedoras
+        // Quiénes atienden pedidos (las cuentas con WhatsApp cargado). Solo los nombres.
+        [HttpGet("vendedoras")]
+        public async Task<ActionResult<List<VendedoraPublicaDTO>>> Vendedoras()
+        {
+            var nombres = await _context.Usuarios
+                .AsNoTracking()
+                .Where(u => u.WhatsApp != "")
+                .OrderBy(u => u.Nombre)
+                .Select(u => u.Nombre)
+                .ToListAsync();
+
+            return Ok(nombres.Select(n => new VendedoraPublicaDTO { Nombre = n }).ToList());
+        }
+
         // POST: api/Tienda/pedidos
         [HttpPost("pedidos")]
         [EnableRateLimiting("pedido")]
@@ -100,6 +115,11 @@ namespace Biju2026.server.Controllers
             if (pedidos.Any(i => i.Cantidad < 1 || i.Cantidad > MaximoPorProducto))
                 return BadRequest($"Podés pedir hasta {MaximoPorProducto} unidades de cada producto.");
 
+            // Quién atiende: la vendedora elegida o, si no eligió, la que hace más que no recibe un pedido
+            var atiende = await ElegirVendedora(dto.Vendedora);
+            if (atiende.Error != null)
+                return BadRequest(atiende.Error);
+
             var idsPedidos = pedidos.Select(i => i.ProductoId).ToList();
             var productos = await _context.Productos
                 .Where(p => p.Activo && idsPedidos.Contains(p.Id))
@@ -111,7 +131,8 @@ namespace Biju2026.server.Controllers
                 Nombre = nombre,
                 Celular = celular,
                 Nota = nota,
-                Estado = EstadoPedido.Nuevo
+                Estado = EstadoPedido.Nuevo,
+                UsuarioId = atiende.Usuario?.Id
             };
 
             foreach (var item in pedidos)
@@ -139,14 +160,50 @@ namespace Biju2026.server.Controllers
             return Ok(new PedidoCreadoDTO
             {
                 Numero = pedido.Id,
-                WhatsAppUrl = ArmarEnlaceWhatsApp(pedido)
+                WhatsAppUrl = ArmarEnlaceWhatsApp(pedido, atiende.Usuario?.WhatsApp)
             });
         }
 
-        // El número de la tienda está en la configuración (Tienda:WhatsApp), no escrito en el código
-        private string? ArmarEnlaceWhatsApp(Pedido pedido)
+        private async Task<(Usuario? Usuario, string? Error)> ElegirVendedora(string? elegida)
         {
-            var numero = AyudasTienda.SoloDigitos(_configuracion["Tienda:WhatsApp"]);
+            var conWhatsApp = await _context.Usuarios.Where(u => u.WhatsApp != "").ToListAsync();
+
+            // Todavía no hay nadie con número cargado: se usa el de la configuración (Tienda:WhatsApp)
+            if (conWhatsApp.Count == 0)
+                return (null, null);
+
+            elegida = elegida?.Trim();
+            if (!string.IsNullOrEmpty(elegida))
+            {
+                var usuario = conWhatsApp.FirstOrDefault(u => string.Equals(u.Nombre, elegida, StringComparison.OrdinalIgnoreCase));
+                if (usuario == null)
+                    return (null, "La vendedora elegida no está disponible. Elegí otra o dejá \"La primera disponible\".");
+
+                return (usuario, null);
+            }
+
+            // Por turnos: le toca a quien hace más tiempo que no recibe un pedido (o a quien nunca recibió)
+            var ids = conWhatsApp.Select(u => u.Id).ToList();
+            var ultimos = await _context.Pedidos
+                .Where(p => p.UsuarioId != null && ids.Contains(p.UsuarioId.Value))
+                .GroupBy(p => p.UsuarioId!.Value)
+                .Select(g => new { UsuarioId = g.Key, Ultimo = g.Max(p => p.Fecha) })
+                .ToListAsync();
+
+            var ultimoPorUsuario = ultimos.ToDictionary(x => x.UsuarioId, x => x.Ultimo);
+
+            var siguiente = conWhatsApp
+                .OrderBy(u => ultimoPorUsuario.TryGetValue(u.Id, out var fecha) ? fecha : DateTime.MinValue)
+                .ThenBy(u => u.Id)
+                .First();
+
+            return (siguiente, null);
+        }
+
+        // El número sale de la vendedora que atiende; si no hay ninguna, de la configuración (Tienda:WhatsApp)
+        private string? ArmarEnlaceWhatsApp(Pedido pedido, string? numeroVendedora)
+        {
+            var numero = AyudasTienda.SoloDigitos(string.IsNullOrWhiteSpace(numeroVendedora) ? _configuracion["Tienda:WhatsApp"] : numeroVendedora);
             if (numero.Length < 10 || numero.Length > 15)
                 return null;
 
