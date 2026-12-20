@@ -83,10 +83,25 @@ builder.Services.AddScoped(typeof(IRepositorio<>), typeof(Repositorio<>));
 
 var app = builder.Build();
 
-// Deja los usuarios listos y seguros (ver Seguridad/UsuarioInicial.cs)
 using (var alcance = app.Services.CreateScope())
 {
     var db = alcance.ServiceProvider.GetRequiredService<AppDbContext>();
+
+    // En el hosting no se puede correr "Update-Database" desde Visual Studio: con
+    // Base:AplicarMigraciones = true el sitio crea y actualiza las tablas al arrancar.
+    if (app.Configuration.GetValue<bool>("Base:AplicarMigraciones"))
+    {
+        try
+        {
+            await db.Database.MigrateAsync();
+        }
+        catch (Exception ex)
+        {
+            app.Logger.LogError(ex, "No se pudieron crear o actualizar las tablas de la base de datos.");
+        }
+    }
+
+    // Deja los usuarios listos y seguros (ver Seguridad/UsuarioInicial.cs)
     await UsuarioInicial.Asegurar(db, app.Configuration, app.Logger);
 }
 
@@ -100,11 +115,26 @@ if (app.Environment.IsDevelopment())
 }
 else
 {
-    app.UseExceptionHandler("/Error");
+    // Si algo falla en producción, nunca se muestran datos técnicos: solo un aviso simple
+    app.UseExceptionHandler(rama => rama.Run(async contexto =>
+    {
+        contexto.Response.StatusCode = StatusCodes.Status500InternalServerError;
+        contexto.Response.ContentType = "text/plain; charset=utf-8";
+        await contexto.Response.WriteAsync("Ocurrió un error. Probá de nuevo en unos minutos.");
+    }));
     app.UseHsts();
 }
 
 app.UseHttpsRedirection();
+
+// Encabezados de seguridad básicos
+app.Use(async (contexto, siguiente) =>
+{
+    contexto.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    contexto.Response.Headers["X-Frame-Options"] = "DENY";
+    contexto.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    await siguiente();
+});
 
 // El servidor también entrega las pantallas del cliente Blazor WebAssembly
 app.UseBlazorFrameworkFiles();
