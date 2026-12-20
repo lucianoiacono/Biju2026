@@ -108,20 +108,11 @@ namespace Biju2026.Repositorio
                 {
                     venta.Pagos.Add(new PagoVenta { Fecha = venta.Fecha, Monto = venta.MontoAbonado });
                 }
-                // 1. Buscamos el primer usuario que exista en la base de datos que está usando la API
-                var usuarioReal = _context.Usuarios.FirstOrDefault();
+                // El usuario que registra la venta viene de la sesión iniciada: tiene que existir
+                if (!await _context.Usuarios.AnyAsync(u => u.Id == venta.UsuarioId))
+                    throw new InvalidOperationException("El usuario que registra la venta no existe.");
 
-                // 2. Si la tabla está vacía (porque es una base de datos distinta), creamos uno en el acto
-                if (usuarioReal == null)
-                {
-                    usuarioReal = new Usuario { Nombre = "Cajero Sistema", Contrasenia = "123456" };
-                    _context.Usuarios.Add(usuarioReal);
-                    _context.SaveChanges(); // Guardamos para que SQL le genere un ID real
-                }
-
-                // 3. Le asignamos a la venta el ID de ese usuario que sabemos con 100% de seguridad que existe
-                venta.UsuarioId = usuarioReal.Id;
-                venta.Usuario = null; // Cortamos el lazo fantasma por las dudas
+                venta.Usuario = null;
 
                 // 2. Guardar la venta (Entity Framework guarda los detalles automáticamente)
                 await _context.Ventas.AddAsync(venta);

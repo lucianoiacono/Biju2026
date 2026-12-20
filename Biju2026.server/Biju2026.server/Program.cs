@@ -1,5 +1,9 @@
-﻿using Biju2026.BD.Datos;
+﻿using System.Threading.RateLimiting;
+using Biju2026.BD.Datos;
 using Biju2026.Repositorio;
+using Biju2026.server.Seguridad;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -21,6 +25,44 @@ builder.Services.AddControllers().AddJsonOptions(opciones =>
 });
 builder.Services.AddRazorPages();
 
+// Inicio de sesión con cookie. La cookie no puede leerse desde JavaScript (HttpOnly) y no se
+// envía desde otros sitios (SameSite). Si falta la sesión, la API contesta 401 en vez de redirigir.
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(opciones =>
+    {
+        opciones.Cookie.Name = "safetypin.sesion";
+        opciones.Cookie.HttpOnly = true;
+        opciones.Cookie.SameSite = SameSiteMode.Lax;
+        opciones.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        opciones.ExpireTimeSpan = TimeSpan.FromDays(14);
+        opciones.SlidingExpiration = true;
+        opciones.Events.OnRedirectToLogin = contexto =>
+        {
+            contexto.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return Task.CompletedTask;
+        };
+        opciones.Events.OnRedirectToAccessDenied = contexto =>
+        {
+            contexto.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return Task.CompletedTask;
+        };
+    });
+builder.Services.AddAuthorization();
+
+// Máximo de 8 intentos de login por minuto desde cada dirección
+builder.Services.AddRateLimiter(opciones =>
+{
+    opciones.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    opciones.AddPolicy("login", contexto => RateLimitPartition.GetFixedWindowLimiter(
+        contexto.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 8,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        }));
+});
+
 // Repositorios
 builder.Services.AddScoped<IProductoRepositorio, ProductoRepositorio>();
 builder.Services.AddScoped<IClienteRepositorio, ClienteRepositorio>();
@@ -30,6 +72,13 @@ builder.Services.AddScoped(typeof(IRepositorio<>), typeof(Repositorio<>));
 #endregion
 
 var app = builder.Build();
+
+// Deja los usuarios listos y seguros (ver Seguridad/UsuarioInicial.cs)
+using (var alcance = app.Services.CreateScope())
+{
+    var db = alcance.ServiceProvider.GetRequiredService<AppDbContext>();
+    await UsuarioInicial.Asegurar(db, app.Configuration, app.Logger);
+}
 
 #region Middleware
 
@@ -52,6 +101,11 @@ app.UseBlazorFrameworkFiles();
 app.UseStaticFiles();
 
 app.UseRouting();
+
+// Este orden importa: primero el límite de intentos, después saber quién es, después qué puede hacer
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapRazorPages();
 app.MapControllers();

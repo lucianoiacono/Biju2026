@@ -1,0 +1,61 @@
+@using Biju2026.Shared.DTO
+
+@inject SesionServicio Sesion
+
+<div class="login-page">
+    <div class="login-card">
+        <img src="img/logo.png" alt="Safety Pin" class="login-logo" />
+        <h1 class="login-title">Safety Pin</h1>
+        <p class="login-subtitle">Ingresá con tu usuario para ver las ventas y el stock.</p>
+
+        <EditForm Model="modelo" OnSubmit="Ingresar">
+            <div class="login-field">
+                <label for="login-usuario">Usuario</label>
+                <input id="login-usuario" type="text" class="login-input" @bind="modelo.Nombre" @bind:event="oninput"
+                       autocomplete="username" autofocus />
+            </div>
+
+            <div class="login-field">
+                <label for="login-clave">Contraseña</label>
+                <input id="login-clave" type="password" class="login-input" @bind="modelo.Contrasenia" @bind:event="oninput"
+                       autocomplete="current-password" />
+            </div>
+
+            @if (!string.IsNullOrEmpty(error))
+            {
+                <div class="login-error" role="alert">@error</div>
+            }
+
+            <button type="submit" class="login-boton" disabled="@ingresando">
+                @(ingresando ? "Ingresando..." : "Ingresar")
+            </button>
+        </EditForm>
+    </div>
+</div>
+
+@code {
+    readonly LoginDTO modelo = new LoginDTO();
+    string error = "";
+    bool ingresando;
+
+    async Task Ingresar()
+    {
+        error = "";
+
+        if (string.IsNullOrWhiteSpace(modelo.Nombre) || string.IsNullOrEmpty(modelo.Contrasenia))
+        {
+            error = "Ingresá tu usuario y tu contraseña.";
+            return;
+        }
+
+        ingresando = true;
+        var mensaje = await Sesion.Ingresar(modelo.Nombre.Trim(), modelo.Contrasenia);
+        ingresando = false;
+
+        if (mensaje != null)
+        {
+            error = mensaje;
+            modelo.Contrasenia = "";
+        }
+    }
+}

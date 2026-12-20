@@ -1,11 +1,14 @@
-﻿using Biju2026.BD.Datos.Entity;
+﻿using System.Security.Claims;
+using Biju2026.BD.Datos.Entity;
 using Biju2026.Repositorio;
 using Biju2026.Shared;
 using Biju2026.Shared.DTO;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Biju2026.server.Controllers
 {
+    [Authorize]
     [ApiController]
     [Route("api/[controller]")]
     public class VentasController : ControllerBase
@@ -27,9 +30,14 @@ namespace Biju2026.server.Controllers
         [HttpPost]
         public async Task<ActionResult<Venta>> Post(Venta venta)
         {
+            // El usuario sale de la sesión iniciada (no de lo que mande el navegador)
+            var usuarioId = ObtenerUsuarioId();
+            if (usuarioId == null)
+                return Unauthorized();
+
             // La fecha la pone el servidor, en hora de Argentina
             venta.Fecha = HoraArgentina.Ahora();
-            venta.UsuarioId = 1;
+            venta.UsuarioId = usuarioId.Value;
             venta.Usuario = null;
             venta.Cliente = null;
 
@@ -69,6 +77,12 @@ namespace Biju2026.server.Controllers
                 return NotFound("Venta no encontrada.");
 
             return Ok(pago);
+        }
+
+        private int? ObtenerUsuarioId()
+        {
+            var valor = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            return int.TryParse(valor, out var id) ? id : null;
         }
     }
 }
