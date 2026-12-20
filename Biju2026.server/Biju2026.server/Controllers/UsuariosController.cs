@@ -51,9 +51,6 @@ namespace Biju2026.server.Controllers
             if (dto!.Contrasenia == null || dto.Contrasenia.Length < LargoMinimoContrasenia)
                 return BadRequest($"La contraseña debe tener al menos {LargoMinimoContrasenia} caracteres.");
 
-            if (!Roles.EsValido(dto.Rol))
-                return BadRequest("El rol no es válido.");
-
             if (await _context.Usuarios.AnyAsync(u => u.Nombre == nombre))
                 return BadRequest("Ya existe un usuario con ese nombre.");
 
@@ -61,7 +58,7 @@ namespace Biju2026.server.Controllers
             {
                 Nombre = nombre,
                 Contrasenia = HashContrasenia.Crear(dto.Contrasenia),
-                Rol = dto.Rol
+                Rol = Roles.Vendedora // las cuentas nuevas son siempre vendedoras; el admin sale de la configuración
             };
 
             _context.Usuarios.Add(usuario);

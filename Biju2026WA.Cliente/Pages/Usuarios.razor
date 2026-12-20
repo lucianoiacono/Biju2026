@@ -49,13 +49,6 @@
                             <label for="usuario-clave">Contraseña inicial</label>
                             <input id="usuario-clave" type="password" class="entrada" @bind="nuevo.Contrasenia" autocomplete="new-password" />
                         </div>
-                        <div class="campo">
-                            <label for="usuario-rol">Rol</label>
-                            <select id="usuario-rol" class="entrada" @bind="nuevo.Rol">
-                                <option value="@Roles.Vendedora">Vendedora (ve solo lo suyo)</option>
-                                <option value="@Roles.Admin">Admin (ve todo y administra usuarios)</option>
-                            </select>
-                        </div>
                         <button type="button" class="boton" disabled="@guardando" @onclick="Crear">
                             @(guardando ? "Guardando..." : "Crear usuario")
                         </button>
@@ -87,22 +80,26 @@
                                         {
                                             <tr>
                                                 <td>@u.Nombre</td>
-                                                <td>@u.Rol</td>
-                                                <td class="acciones">
-                                                    <button type="button" class="boton-chico" @onclick="() => AbrirCambio(u)">Cambiar contraseña</button>
-                                                    @if (u.Nombre != Sesion.Nombre)
-                                                    {
-                                                        <button type="button" class="boton-chico boton-chico--peligro" @onclick="() => Borrar(u)">Borrar</button>
-                                                    }
+                                                <td>@(string.IsNullOrEmpty(u.Rol) ? Roles.Vendedora : u.Rol)</td>
+                                                <td>
+                                                    <div class="acciones">
+                                                        <button type="button" class="boton-chico" @onclick="() => AbrirCambio(u)">Cambiar contraseña</button>
+                                                        @if (u.Nombre != Sesion.Nombre)
+                                                        {
+                                                            <button type="button" class="boton-chico boton-chico--peligro" @onclick="() => Borrar(u)">Borrar</button>
+                                                        }
+                                                    </div>
                                                 </td>
                                             </tr>
                                             @if (cambiando?.Id == u.Id)
                                             {
                                                 <tr>
-                                                    <td colspan="3" class="fila-cambio">
-                                                        <input type="password" class="entrada" placeholder="Nueva contraseña (mínimo 8)" @bind="claveNueva" autocomplete="new-password" />
-                                                        <button type="button" class="boton-chico" @onclick="GuardarCambio">Guardar</button>
-                                                        <button type="button" class="boton-chico" @onclick="CerrarCambio">Cancelar</button>
+                                                    <td colspan="3">
+                                                        <div class="fila-cambio">
+                                                            <input type="password" class="entrada" placeholder="Nueva contraseña (mínimo 8)" @bind="claveNueva" autocomplete="new-password" />
+                                                            <button type="button" class="boton-chico" @onclick="GuardarCambio">Guardar</button>
+                                                            <button type="button" class="boton-chico" @onclick="CerrarCambio">Cancelar</button>
+                                                        </div>
                                                     </td>
                                                 </tr>
                                             }

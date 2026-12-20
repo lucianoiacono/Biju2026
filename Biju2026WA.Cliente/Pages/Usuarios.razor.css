@@ -169,6 +169,7 @@
 }
 
 .tabla td {
+    vertical-align: middle;
     padding: 0.65rem 0.5rem;
     border-bottom: 1px solid var(--nv-border);
 }

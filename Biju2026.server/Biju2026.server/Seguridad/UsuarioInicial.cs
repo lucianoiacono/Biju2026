@@ -35,6 +35,10 @@ namespace Biju2026.server.Seguridad
                         usuario.Nombre);
                 }
 
+                // Usuarios anteriores a los roles: quedan como vendedoras
+                foreach (var sinRol in await db.Usuarios.Where(u => u.Rol == null || u.Rol == "").ToListAsync())
+                    sinRol.Rol = Roles.Vendedora;
+
                 // 2. Usuario administrador definido por configuración
                 var nombre = configuracion["Admin:Nombre"]?.Trim();
                 var contrasenia = configuracion["Admin:Contrasenia"];

@@ -12,7 +12,6 @@ namespace Biju2026.Shared.DTO
     {
         public string Nombre { get; set; } = string.Empty;
         public string Contrasenia { get; set; } = string.Empty;
-        public string Rol { get; set; } = Roles.Vendedora;
     }
 
     public class ContraseniaDTO
