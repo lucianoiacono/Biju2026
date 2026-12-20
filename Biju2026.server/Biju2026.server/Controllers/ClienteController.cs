@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Biju2026.BD.Datos;
 using Biju2026.BD.Datos.Entity;
@@ -6,6 +7,7 @@ using Biju2026.Repositorio;
 
 namespace Biju2026.server.Controllers
 {
+    [Authorize]
     [ApiController]
     [Route("api/[controller]")]
     public class ClientesController : ControllerBase

@@ -1,4 +1,6 @@
-﻿<div class="top-row ps-3 navbar navbar-dark">
+﻿@inject SesionServicio Sesion
+
+<div class="top-row ps-3 navbar navbar-dark">
     <div class="container-fluid">
         <a class="navbar-brand d-flex align-items-center" href="">
             <img src="img/logo.png" alt="Safety Pin"
@@ -43,11 +45,23 @@
                 <span class="bi bi-plus-circle-nav-menu" aria-hidden="true"></span> Reponer
             </NavLink>
         </div>
+
+        <div class="nav-item px-3 nav-item--sesion">
+            <span class="nav-usuario">Sesión de @Sesion.Nombre</span>
+            <button type="button" class="nav-link nav-link--boton" @onclick="CerrarSesion">
+                <span class="bi bi-box-arrow-left-nav-menu" aria-hidden="true"></span> Cerrar sesión
+            </button>
+        </div>
     </nav>
 </div>
 
 @code {
     private bool collapseNavMenu = true;
+
+    private async Task CerrarSesion()
+    {
+        await Sesion.Salir();
+    }
 
     private string? NavMenuCssClass => collapseNavMenu ? "collapse" : null;
 

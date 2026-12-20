@@ -71,3 +71,10 @@ main {
         padding-right: 1.5rem !important;
     }
 }
+
+.sesion-cargando {
+    padding: 3rem 1rem;
+    text-align: center;
+    font-size: 0.95rem;
+    color: #8a8085;
+}

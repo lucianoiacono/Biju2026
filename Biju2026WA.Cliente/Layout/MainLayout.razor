@@ -1,14 +1,68 @@
 ﻿@inherits LayoutComponentBase
-<div class="page">
-    <div class="sidebar">
-        <NavMenu />
+@implements IDisposable
+
+@inject SesionServicio Sesion
+@inject NavigationManager Navegacion
+
+@if (!Sesion.Cargada)
+{
+    <div class="sesion-cargando">Cargando...</div>
+}
+else if (!Sesion.Autenticado)
+{
+    <LoginPantalla />
+}
+else
+{
+    <div class="page">
+        <div class="sidebar">
+            <NavMenu />
+        </div>
+
+        <main>
+            <article class="content px-4">
+                @Body
+            </article>
+        </main>
     </div>
+}
 
-    <main>
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        Sesion.Cambio += AlCambiarLaSesion;
+        Navegacion.LocationChanged += AlNavegar;
 
+        await Sesion.Verificar();
+    }
 
-        <article class="content px-4">
-            @Body
-        </article>
-    </main>
-</div>
+    void AlCambiarLaSesion()
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    // Cada vez que se cambia de pantalla se confirma que la sesión siga abierta:
+    // si venció, se vuelve al login en vez de mostrar errores.
+    void AlNavegar(object? sender, LocationChangedEventArgs e)
+    {
+        _ = VerificarSesion();
+    }
+
+    async Task VerificarSesion()
+    {
+        try
+        {
+            await Sesion.Verificar();
+        }
+        catch (Exception)
+        {
+            // Si no hay conexión en este momento, se conserva el estado actual.
+        }
+    }
+
+    public void Dispose()
+    {
+        Sesion.Cambio -= AlCambiarLaSesion;
+        Navegacion.LocationChanged -= AlNavegar;
+    }
+}
