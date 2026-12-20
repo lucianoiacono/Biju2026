@@ -1,0 +1,304 @@
+// Carrito de la tienda. Se guarda en el navegador de cada persona (localStorage);
+// los precios y el stock se vuelven a leer del servidor cuando se muestra el carrito
+// y al enviar el pedido, así que lo que se guarda acá nunca decide cuánto se cobra.
+(function () {
+    'use strict';
+
+    var CLAVE = 'safetypin.carrito';
+    var MAXIMO_POR_PRODUCTO = 20;
+    var enMemoria = null; // por si el navegador no deja usar localStorage
+
+    function leer() {
+        if (enMemoria) return enMemoria;
+        try {
+            var crudo = JSON.parse(localStorage.getItem(CLAVE) || '[]');
+            if (!Array.isArray(crudo)) return [];
+            return crudo.filter(function (i) {
+                return i && Number.isInteger(i.id) && i.id > 0 && Number.isInteger(i.cant) && i.cant > 0;
+            });
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function guardar(items) {
+        try {
+            localStorage.setItem(CLAVE, JSON.stringify(items));
+            enMemoria = null;
+        } catch (e) {
+            enMemoria = items;
+        }
+        actualizarContador();
+    }
+
+    function actualizarContador() {
+        var total = leer().reduce(function (suma, i) { return suma + i.cant; }, 0);
+        var marca = document.getElementById('carrito-cantidad');
+        if (!marca) return;
+        marca.textContent = String(total);
+        marca.hidden = total === 0;
+    }
+
+    var temporizadorAviso = null;
+    function avisar(texto) {
+        var caja = document.getElementById('aviso-flotante');
+        if (!caja) return;
+        caja.textContent = texto;
+        caja.hidden = false;
+        clearTimeout(temporizadorAviso);
+        temporizadorAviso = setTimeout(function () { caja.hidden = true; }, 2200);
+    }
+
+    function agregar(id, stock) {
+        var items = leer();
+        var existente = items.filter(function (i) { return i.id === id; })[0];
+        var limite = Math.min(stock > 0 ? stock : MAXIMO_POR_PRODUCTO, MAXIMO_POR_PRODUCTO);
+
+        if (existente) {
+            if (existente.cant >= limite) {
+                avisar('Ya tenés el máximo disponible de este producto.');
+                return;
+            }
+            existente.cant += 1;
+        } else {
+            items.push({ id: id, cant: 1 });
+        }
+
+        guardar(items);
+        avisar('Agregado al carrito');
+    }
+
+    // Botones "Agregar al carrito"
+    document.addEventListener('click', function (e) {
+        var boton = e.target.closest ? e.target.closest('.js-agregar') : null;
+        if (!boton) return;
+        var id = parseInt(boton.getAttribute('data-id'), 10);
+        var stock = parseInt(boton.getAttribute('data-stock'), 10) || 0;
+        if (id > 0) agregar(id, stock);
+    });
+
+    actualizarContador();
+
+    // ---------- Página del carrito ----------
+    var app = document.getElementById('carrito-app');
+    if (!app) return;
+
+    var formatoMoneda = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' });
+    function moneda(n) { return formatoMoneda.format(n); }
+
+    var el = function (id) { return document.getElementById(id); };
+    var productos = {}; // id -> datos actuales del servidor
+
+    function mostrar(estado) {
+        el('carrito-cargando').hidden = estado !== 'cargando';
+        el('carrito-vacio').hidden = estado !== 'vacio';
+        el('carrito-contenido').hidden = estado !== 'contenido';
+        el('pedido-listo').hidden = estado !== 'listo';
+    }
+
+    function crear(etiqueta, clase, texto) {
+        var nodo = document.createElement(etiqueta);
+        if (clase) nodo.className = clase;
+        if (texto !== undefined) nodo.textContent = texto;
+        return nodo;
+    }
+
+    function cargarCarrito() {
+        var items = leer();
+        if (items.length === 0) { mostrar('vacio'); return; }
+
+        var ids = items.map(function (i) { return i.id; }).join(',');
+        fetch('/api/Tienda/productos?ids=' + encodeURIComponent(ids))
+            .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+            .then(function (lista) {
+                productos = {};
+                lista.forEach(function (p) { productos[p.id] = p; });
+
+                var novedades = [];
+                var depurados = [];
+
+                items.forEach(function (i) {
+                    var p = productos[i.id];
+                    if (!p || p.stock <= 0) {
+                        novedades.push('Un producto que tenías en el carrito ya no está disponible y lo sacamos.');
+                        return;
+                    }
+                    var tope = Math.min(p.stock, MAXIMO_POR_PRODUCTO);
+                    if (i.cant > tope) {
+                        novedades.push('Ajustamos la cantidad de "' + p.nombre + '" a lo que hay en stock (' + tope + ').');
+                        i.cant = tope;
+                    }
+                    depurados.push(i);
+                });
+
+                if (depurados.length !== items.length || novedades.length > 0) guardar(depurados);
+
+                var aviso = el('carrito-novedades');
+                aviso.hidden = novedades.length === 0;
+                aviso.textContent = novedades.filter(function (t, n, todas) { return todas.indexOf(t) === n; }).join(' ');
+
+                dibujar();
+            })
+            .catch(function () {
+                el('carrito-cargando').textContent = 'No pudimos cargar tu carrito. Probá recargar la página.';
+            });
+    }
+
+    function dibujar() {
+        var items = leer();
+        if (items.length === 0) { mostrar('vacio'); return; }
+
+        var lista = el('carrito-lineas');
+        lista.textContent = '';
+        var total = 0;
+
+        items.forEach(function (i) {
+            var p = productos[i.id];
+            if (!p) return;
+            total += p.precio * i.cant;
+
+            var li = crear('li', 'linea');
+
+            var foto = document.createElement('img');
+            foto.className = 'linea__foto';
+            foto.src = p.imagenUrl;
+            foto.alt = '';
+            li.appendChild(foto);
+
+            var cuerpo = crear('div');
+            cuerpo.appendChild(crear('p', 'linea__nombre', p.nombre));
+            cuerpo.appendChild(crear('p', 'linea__precio', moneda(p.precio) + ' c/u'));
+
+            var fila = crear('div', 'linea__fila');
+
+            var cantidad = crear('div', 'cantidad');
+            var menos = crear('button', '', '−');
+            menos.type = 'button';
+            menos.setAttribute('aria-label', 'Una menos');
+            menos.addEventListener('click', function () { cambiarCantidad(i.id, -1); });
+            var numero = crear('span', '', String(i.cant));
+            var mas = crear('button', '', '+');
+            mas.type = 'button';
+            mas.setAttribute('aria-label', 'Una más');
+            mas.addEventListener('click', function () { cambiarCantidad(i.id, 1); });
+            cantidad.appendChild(menos);
+            cantidad.appendChild(numero);
+            cantidad.appendChild(mas);
+            fila.appendChild(cantidad);
+
+            fila.appendChild(crear('span', 'linea__subtotal', moneda(p.precio * i.cant)));
+
+            var quitar = crear('button', 'linea__quitar', 'Quitar');
+            quitar.type = 'button';
+            quitar.addEventListener('click', function () { quitarProducto(i.id); });
+            fila.appendChild(quitar);
+
+            cuerpo.appendChild(fila);
+            li.appendChild(cuerpo);
+            lista.appendChild(li);
+        });
+
+        el('carrito-total').textContent = moneda(total);
+        mostrar('contenido');
+    }
+
+    function cambiarCantidad(id, delta) {
+        var items = leer();
+        var item = items.filter(function (i) { return i.id === id; })[0];
+        var p = productos[id];
+        if (!item || !p) return;
+
+        var tope = Math.min(p.stock, MAXIMO_POR_PRODUCTO);
+        var nueva = item.cant + delta;
+
+        if (nueva > tope) { avisar('No hay más unidades disponibles.'); return; }
+        if (nueva < 1) { quitarProducto(id); return; }
+
+        item.cant = nueva;
+        guardar(items);
+        dibujar();
+    }
+
+    function quitarProducto(id) {
+        guardar(leer().filter(function (i) { return i.id !== id; }));
+        dibujar();
+    }
+
+    function mostrarError(texto) {
+        var caja = el('pedido-error');
+        caja.textContent = texto;
+        caja.hidden = !texto;
+    }
+
+    el('pedido-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        mostrarError('');
+
+        var nombre = el('pedido-nombre').value.trim();
+        var celular = el('pedido-celular').value.trim();
+        var digitos = celular.replace(/\D/g, '');
+
+        if (nombre.length < 2) { mostrarError('Escribí tu nombre.'); el('pedido-nombre').focus(); return; }
+        if (digitos.length < 8) { mostrarError('Escribí tu celular con el código de área.'); el('pedido-celular').focus(); return; }
+
+        var items = leer();
+        if (items.length === 0) { mostrar('vacio'); return; }
+
+        var boton = el('pedido-enviar');
+        boton.disabled = true;
+        boton.textContent = 'Enviando...';
+
+        fetch('/api/Tienda/pedidos', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                nombre: nombre,
+                celular: celular,
+                nota: el('pedido-nota').value.trim(),
+                web: el('pedido-web').value,
+                items: items.map(function (i) { return { productoId: i.id, cantidad: i.cant }; })
+            })
+        })
+            .then(function (r) {
+                if (r.ok) return r.json();
+                if (r.status === 429) throw new Error('Hiciste muchos pedidos seguidos. Esperá unos minutos y probá de nuevo.');
+                return r.text().then(function (t) {
+                    var texto = (t || '').replace(/^"|"$/g, '');
+                    throw new Error(texto || 'No pudimos enviar el pedido. Probá de nuevo.');
+                });
+            })
+            .then(function (res) {
+                guardar([]);
+                mostrarListo(res);
+            })
+            .catch(function (err) {
+                mostrarError(err && err.message ? err.message : 'No pudimos enviar el pedido. Probá de nuevo.');
+                boton.disabled = false;
+                boton.textContent = 'Enviar pedido por WhatsApp';
+                cargarCarrito(); // por si cambió el stock
+            });
+    });
+
+    function mostrarListo(res) {
+        var enlace = el('pedido-whatsapp');
+        var texto = el('pedido-listo-texto');
+
+        if (res.whatsAppUrl) {
+            texto.textContent = 'Tu pedido #' + res.numero + ' quedó registrado. Para terminar, mandanos el mensaje por WhatsApp y coordinamos el pago y la entrega.';
+            enlace.href = res.whatsAppUrl;
+            enlace.hidden = false;
+        } else {
+            texto.textContent = 'Tu pedido #' + res.numero + ' quedó registrado. Te vamos a escribir al número que dejaste para coordinar el pago y la entrega.';
+            enlace.hidden = true;
+        }
+
+        mostrar('listo');
+        window.scrollTo(0, 0);
+
+        if (res.whatsAppUrl) {
+            setTimeout(function () { window.location.href = res.whatsAppUrl; }, 700);
+        }
+    }
+
+    cargarCarrito();
+})();

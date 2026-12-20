@@ -61,6 +61,16 @@ builder.Services.AddRateLimiter(opciones =>
             Window = TimeSpan.FromMinutes(1),
             QueueLimit = 0
         }));
+
+    // Máximo de 6 pedidos de la tienda cada 10 minutos desde cada dirección
+    opciones.AddPolicy("pedido", contexto => RateLimitPartition.GetFixedWindowLimiter(
+        contexto.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 6,
+            Window = TimeSpan.FromMinutes(10),
+            QueueLimit = 0
+        }));
 });
 
 // Repositorios

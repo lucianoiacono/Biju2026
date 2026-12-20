@@ -1,0 +1,60 @@
+@page "/"
+@model IndexModel
+@{
+    ViewData["Title"] = "";
+}
+
+<section class="portada">
+    <h1 class="portada__titulo">Safety Pin</h1>
+    <p class="portada__texto">Bijouterie con onda. Elegí lo que te guste, armá tu pedido y lo coordinamos por WhatsApp.</p>
+</section>
+
+<form method="get" class="filtros" role="search">
+    <input type="search" name="q" value="@Model.Q" placeholder="Buscar productos..." class="filtros__buscar" aria-label="Buscar productos" />
+    <select name="categoria" class="filtros__categoria" aria-label="Categoría" onchange="this.form.submit()">
+        <option value="">Todas las categorías</option>
+        @foreach (var categoria in Model.Categorias)
+        {
+            <option value="@categoria" selected="@(categoria == Model.Categoria)">@categoria</option>
+        }
+    </select>
+    <button type="submit" class="boton boton--chico">Buscar</button>
+</form>
+
+@if (Model.Productos.Count == 0)
+{
+    <p class="vacio">No encontramos productos con esa búsqueda.</p>
+}
+else
+{
+    <div class="grilla">
+        @foreach (var p in Model.Productos)
+        {
+            <article class="tarjeta">
+                <a href="/p/@p.Id" class="tarjeta__foto">
+                    <img src="@AyudasTienda.UrlImagen(p.ImagenUrl)" alt="@p.Nombre" loading="lazy" />
+                </a>
+                <div class="tarjeta__cuerpo">
+                    @if (!string.IsNullOrWhiteSpace(p.Categoria))
+                    {
+                        <span class="tarjeta__categoria">@p.Categoria</span>
+                    }
+                    <h2 class="tarjeta__nombre"><a href="/p/@p.Id">@p.Nombre</a></h2>
+                    <p class="tarjeta__precio">@Formato.Moneda(p.Precio)</p>
+                    @if (p.Stock <= 0)
+                    {
+                        <span class="agotado">Sin stock</span>
+                    }
+                    else
+                    {
+                        if (p.Stock <= 3)
+                        {
+                            <p class="pocas">@(p.Stock == 1 ? "Queda 1 unidad" : $"Quedan {p.Stock} unidades")</p>
+                        }
+                        <button type="button" class="boton js-agregar" data-id="@p.Id" data-stock="@p.Stock">Agregar al carrito</button>
+                    }
+                </div>
+            </article>
+        }
+    </div>
+}
