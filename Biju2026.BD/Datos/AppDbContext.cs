@@ -14,6 +14,8 @@ namespace Biju2026.BD.Datos
         public DbSet<Venta> Ventas { get; set; }
         public DbSet<DetalleVenta> DetallesVentas { get; set; }
         public DbSet<PagoVenta> PagosVentas { get; set; }
+        public DbSet<Pedido> Pedidos { get; set; }
+        public DbSet<PedidoItem> PedidoItems { get; set; }
         public AppDbContext(DbContextOptions options) : base(options)
         {
         }

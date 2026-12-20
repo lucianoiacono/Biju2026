@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@(ViewData["Title"] is string titulo && titulo.Length > 0 ? titulo + " · Safety Pin" : "Safety Pin")</title>
+    <meta name="description" content="@(ViewData["Descripcion"] ?? "Bijouterie Safety Pin: collares, anillos, aros y más. Armá tu pedido y coordinamos por WhatsApp.")" />
+    <meta property="og:site_name" content="Safety Pin" />
+    <meta property="og:title" content="@(ViewData["Title"] ?? "Safety Pin")" />
+    <meta property="og:description" content="@(ViewData["Descripcion"] ?? "Bijouterie Safety Pin: armá tu pedido y coordinamos por WhatsApp.")" />
+    @if (ViewData["Imagen"] is string imagen)
+    {
+        <meta property="og:image" content="@imagen" />
+    }
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/tienda/tienda.css" />
+</head>
+<body>
+    <header class="cabecera">
+        <div class="contenedor cabecera__fila">
+            <a class="marca" href="/">
+                <img src="/img/logo.png" alt="" class="marca__logo" />
+                <span class="marca__nombre">Safety Pin</span>
+            </a>
+            <a class="carrito-enlace" href="/carrito" aria-label="Ver mi carrito">
+                <svg viewBox="0 0 16 16" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M8 1a2.5 2.5 0 0 1 2.5 2.5V4h-5v-.5A2.5 2.5 0 0 1 8 1m3.5 3v-.5a3.5 3.5 0 1 0-7 0V4H1v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V4zM2 5h12v9a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z" /></svg>
+                <span>Mi carrito</span>
+                <span class="carrito-enlace__cantidad" id="carrito-cantidad" hidden>0</span>
+            </a>
+        </div>
+    </header>
+
+    <main class="contenedor principal">
+        @RenderBody()
+    </main>
+
+    <footer class="pie">
+        <div class="contenedor">
+            <p>Safety Pin · Bijouterie</p>
+            <p class="pie__chico">Los pedidos se coordinan por WhatsApp: acordamos el pago y la entrega con vos.</p>
+        </div>
+    </footer>
+
+    <div class="aviso-flotante" id="aviso-flotante" role="status" aria-live="polite" hidden></div>
+    <script src="/tienda/tienda.js"></script>
+</body>
+</html>

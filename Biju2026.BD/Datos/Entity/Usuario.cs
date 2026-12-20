@@ -16,5 +16,9 @@ namespace Biju2026.BD.Datos.Entity
         // "Admin" o "Vendedora" (ver Biju2026.Shared.Roles)
         [MaxLength(20)]
         public string Rol { get; set; } = "Vendedora";
+
+        // Número de WhatsApp (solo dígitos, con código de país). Quien lo tiene recibe pedidos de la tienda.
+        [MaxLength(20)]
+        public string WhatsApp { get; set; } = string.Empty;
     }
 }

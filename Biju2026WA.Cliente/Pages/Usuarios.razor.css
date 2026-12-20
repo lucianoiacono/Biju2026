@@ -196,3 +196,10 @@
 .texto-suave {
     color: var(--nv-muted);
 }
+
+.enlace-personal {
+    margin-top: 0.2rem;
+    font-size: 0.75rem;
+    color: var(--nv-muted);
+    word-break: break-all;
+}

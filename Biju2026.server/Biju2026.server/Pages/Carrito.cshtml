@@ -1,0 +1,61 @@
+@page "/carrito"
+@{
+    ViewData["Title"] = "Mi carrito";
+}
+
+<h1 class="titulo-pagina">Mi carrito</h1>
+
+<div id="carrito-app">
+    <p class="vacio" id="carrito-cargando">Cargando tu carrito...</p>
+
+    <div id="carrito-vacio" hidden>
+        <p class="vacio">Tu carrito está vacío.</p>
+        <p><a class="boton" href="/">Ver productos</a></p>
+    </div>
+
+    <div id="carrito-contenido" hidden>
+        <p class="aviso aviso--info" id="carrito-novedades" hidden></p>
+
+        <ul class="lineas" id="carrito-lineas"></ul>
+
+        <div class="total">
+            <span>Total</span>
+            <strong id="carrito-total">$0</strong>
+        </div>
+
+        <form id="pedido-form" class="formulario" novalidate>
+            <h2 class="formulario__titulo">Tus datos</h2>
+            <p class="formulario__texto">Con esto armamos el mensaje de WhatsApp. El pago y la entrega los coordinamos con vos por ahí.</p>
+
+            <label for="pedido-nombre">Nombre</label>
+            <input id="pedido-nombre" name="nombre" type="text" maxlength="60" autocomplete="name" required />
+
+            <label for="pedido-celular">Tu celular (con código de área)</label>
+            <input id="pedido-celular" name="celular" type="tel" maxlength="25" autocomplete="tel" inputmode="tel" placeholder="Ej: 351 555 1234" required />
+
+            <label for="pedido-nota">Nota (opcional)</label>
+            <textarea id="pedido-nota" name="nota" maxlength="300" rows="3" placeholder="Color, talle, horario para retirar..."></textarea>
+
+            <div class="trampa" aria-hidden="true">
+                <label for="pedido-web">No completar este campo</label>
+                <input id="pedido-web" name="web" type="text" tabindex="-1" autocomplete="off" />
+            </div>
+
+            <p class="aviso aviso--error" id="pedido-error" role="alert" hidden></p>
+
+            <button type="submit" class="boton boton--grande" id="pedido-enviar">Enviar pedido por WhatsApp</button>
+
+            <div class="eleccion" id="pedido-eleccion" hidden>
+                <p class="eleccion__titulo" id="pedido-eleccion-titulo"></p>
+                <div class="eleccion__botones" id="pedido-vendedoras"></div>
+            </div>
+        </form>
+    </div>
+
+    <div id="pedido-listo" class="listo" hidden>
+        <h2 class="listo__titulo">¡Pedido enviado!</h2>
+        <p class="listo__texto" id="pedido-listo-texto"></p>
+        <p><a class="boton boton--grande" id="pedido-whatsapp" href="#" hidden>Abrir WhatsApp</a></p>
+        <p><a class="boton boton--claro" href="/">Seguir viendo productos</a></p>
+    </div>
+</div>

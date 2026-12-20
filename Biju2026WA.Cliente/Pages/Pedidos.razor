@@ -1,0 +1,217 @@
+@page "/pedidos"
+@using Biju2026.Shared
+@using Biju2026.Shared.DTO
+@using Biju2026.Servicios.servicioHTTP
+
+@inject IHttpServicio Http
+@inject SesionServicio Sesion
+
+<PageTitle>Pedidos</PageTitle>
+
+<div class="pedidos-page">
+    <header class="page-header">
+        <p class="page-kicker">Tienda</p>
+        <h1 class="page-title">Pedidos</h1>
+        <p class="page-subtitle">
+            Pedidos que llegan desde la tienda. Todavía no son ventas: el stock no se descuenta hasta que cargues la venta en Nueva venta.
+        </p>
+    </header>
+
+    <div class="contenido">
+        @if (!string.IsNullOrEmpty(mensajeError))
+        {
+            <div class="aviso aviso--error" role="alert">@mensajeError</div>
+        }
+
+        <div class="filtro">
+            <label for="pedidos-filtro">Mostrar</label>
+            <select id="pedidos-filtro" class="entrada" @bind="filtro">
+                <option value="@Pendientes">Pendientes (nuevos y confirmados)</option>
+                <option value="@Todos">Todos</option>
+                <option value="@EstadoPedido.Entregado">Entregados</option>
+                <option value="@EstadoPedido.Cancelado">Cancelados</option>
+            </select>
+        </div>
+
+        @if (cargando)
+        {
+            <p class="texto-suave">Cargando pedidos...</p>
+        }
+        else if (Visibles.Count == 0)
+        {
+            <p class="texto-suave">No hay pedidos para mostrar.</p>
+        }
+        else
+        {
+            <div class="lista">
+                @foreach (var p in Visibles)
+                {
+                    <section class="panel-card">
+                        <div class="pedido__cabecera">
+                            <div>
+                                <h2 class="pedido__titulo">Pedido #@p.Id · @p.Nombre</h2>
+                                <p class="pedido__datos">
+                                    @p.Fecha.ToString("dd/MM/yyyy HH:mm") · @p.Celular
+                                    @if (!string.IsNullOrEmpty(p.Vendedora))
+                                    {
+                                        <span> · Atiende: <strong>@p.Vendedora</strong></span>
+                                    }
+                                    @if (EnlaceWhatsApp(p.Celular) is string enlace)
+                                    {
+                                        <span> · <a href="@enlace" target="_blank" rel="noopener noreferrer">Escribirle</a></span>
+                                    }
+                                </p>
+                            </div>
+                            <span class="estado estado--@p.Estado.ToLower()">@p.Estado</span>
+                        </div>
+
+                        <ul class="items">
+                            @foreach (var i in p.Items)
+                            {
+                                <li>
+                                    <span>@i.Cantidad x @i.NombreProducto</span>
+                                    <span>@Formato.Moneda(i.Cantidad * i.PrecioUnitario)</span>
+                                </li>
+                            }
+                        </ul>
+
+                        @if (!string.IsNullOrWhiteSpace(p.Nota))
+                        {
+                            <p class="pedido__nota">Nota: @p.Nota</p>
+                        }
+
+                        <div class="pedido__pie">
+                            <strong>Total @Formato.Moneda(p.Total)</strong>
+                            <div class="acciones">
+                                @if (Sesion.Actual.EsAdmin && usuarios.Count > 0)
+                                {
+                                    <select class="entrada entrada--chica" value="@(p.UsuarioId?.ToString() ?? "")" @onchange="e => Asignar(p, e.Value?.ToString())">
+                                        <option value="">Asignar a...</option>
+                                        @foreach (var u in usuarios)
+                                        {
+                                            <option value="@u.Id">@u.Nombre</option>
+                                        }
+                                    </select>
+                                }
+                                @if (p.Estado == EstadoPedido.Nuevo)
+                                {
+                                    <button type="button" class="boton-chico" @onclick="() => Cambiar(p, EstadoPedido.Confirmado)">Confirmar</button>
+                                }
+                                @if (p.Estado == EstadoPedido.Nuevo || p.Estado == EstadoPedido.Confirmado)
+                                {
+                                    <button type="button" class="boton-chico" @onclick="() => Cambiar(p, EstadoPedido.Entregado)">Marcar entregado</button>
+                                    <button type="button" class="boton-chico boton-chico--peligro" @onclick="() => Cambiar(p, EstadoPedido.Cancelado)">Cancelar</button>
+                                }
+                                @if (p.Estado == EstadoPedido.Cancelado)
+                                {
+                                    <button type="button" class="boton-chico" @onclick="() => Cambiar(p, EstadoPedido.Nuevo)">Reabrir</button>
+                                }
+                            </div>
+                        </div>
+                    </section>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    const string Pendientes = "pendientes";
+    const string Todos = "todos";
+
+    bool cargando = true;
+    string mensajeError = "";
+    string filtro = Pendientes;
+
+    List<PedidoDTO> pedidos = new List<PedidoDTO>();
+    List<UsuarioDTO> usuarios = new List<UsuarioDTO>();
+
+    List<PedidoDTO> Visibles
+    {
+        get
+        {
+            if (filtro == Todos)
+                return pedidos;
+
+            if (filtro == Pendientes)
+                return pedidos.Where(p => p.Estado == EstadoPedido.Nuevo || p.Estado == EstadoPedido.Confirmado).ToList();
+
+            return pedidos.Where(p => p.Estado == filtro).ToList();
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Cargar();
+        cargando = false;
+    }
+
+    async Task Cargar()
+    {
+        // Para reasignar pedidos (solo lo usa el admin)
+        if (Sesion.Actual.EsAdmin)
+        {
+            var resUsuarios = await Http.GetAsync<List<UsuarioDTO>>("api/Usuarios");
+            usuarios = resUsuarios.Respuesta ?? new List<UsuarioDTO>();
+        }
+
+        var respuesta = await Http.GetAsync<List<PedidoDTO>>("api/Pedidos");
+
+        if (respuesta.Error)
+            mensajeError = "No se pudieron cargar los pedidos.";
+        else
+            pedidos = respuesta.Respuesta ?? new List<PedidoDTO>();
+    }
+
+    async Task Cambiar(PedidoDTO pedido, string estado)
+    {
+        mensajeError = "";
+
+        var respuesta = await Http.PutAsync<EstadoPedidoDTO, PedidoDTO>(
+            $"api/Pedidos/{pedido.Id}/estado",
+            new EstadoPedidoDTO { Estado = estado });
+
+        if (respuesta.Error)
+        {
+            mensajeError = "No se pudo cambiar el estado del pedido.";
+            return;
+        }
+
+        pedido.Estado = estado;
+    }
+
+    async Task Asignar(PedidoDTO pedido, string? valor)
+    {
+        if (!int.TryParse(valor, out var usuarioId))
+            return;
+
+        mensajeError = "";
+
+        var respuesta = await Http.PutAsync<AsignarPedidoDTO, PedidoDTO>(
+            $"api/Pedidos/{pedido.Id}/vendedora",
+            new AsignarPedidoDTO { UsuarioId = usuarioId });
+
+        if (respuesta.Error)
+        {
+            mensajeError = "No se pudo reasignar el pedido.";
+            return;
+        }
+
+        pedido.UsuarioId = respuesta.Respuesta?.UsuarioId;
+        pedido.Vendedora = respuesta.Respuesta?.Vendedora ?? string.Empty;
+    }
+
+    // Arma el enlace para escribirle al cliente. Si el número no parece de Argentina, no se muestra.
+    static string? EnlaceWhatsApp(string celular)
+    {
+        var digitos = new string((celular ?? "").Where(char.IsDigit).ToArray());
+
+        if (digitos.StartsWith("54"))
+            return $"https://wa.me/{digitos}";
+
+        if (digitos.Length == 10)
+            return $"https://wa.me/549{digitos}";
+
+        return null;
+    }
+}

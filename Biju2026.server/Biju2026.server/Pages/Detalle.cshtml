@@ -1,0 +1,36 @@
+@page "/p/{id:int}"
+@model DetalleModel
+@{
+    var p = Model.Producto!;
+    var imagen = AyudasTienda.UrlImagen(p.ImagenUrl);
+    ViewData["Title"] = p.Nombre;
+    ViewData["Descripcion"] = $"{p.Nombre} - {Formato.Moneda(p.Precio)}. Pedilo por WhatsApp en Safety Pin.";
+    ViewData["Imagen"] = $"{Request.Scheme}://{Request.Host}{imagen}";
+}
+
+<p class="migas"><a href="/">&larr; Volver a la tienda</a></p>
+
+<article class="detalle">
+    <div class="detalle__foto">
+        <img src="@imagen" alt="@p.Nombre" />
+    </div>
+    <div class="detalle__info">
+        @if (!string.IsNullOrWhiteSpace(p.Categoria))
+        {
+            <span class="tarjeta__categoria">@p.Categoria</span>
+        }
+        <h1 class="detalle__nombre">@p.Nombre</h1>
+        <p class="detalle__precio">@Formato.Moneda(p.Precio)</p>
+
+        @if (p.Stock <= 0)
+        {
+            <span class="agotado">Sin stock por el momento</span>
+        }
+        else
+        {
+            <p class="pocas">@(p.Stock <= 3 ? (p.Stock == 1 ? "Queda 1 unidad" : $"Quedan {p.Stock} unidades") : "Disponible")</p>
+            <button type="button" class="boton js-agregar" data-id="@p.Id" data-stock="@p.Stock">Agregar al carrito</button>
+            <a class="boton boton--claro" href="/carrito">Ver mi carrito</a>
+        }
+    </div>
+</article>
