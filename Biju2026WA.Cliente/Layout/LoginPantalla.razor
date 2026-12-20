@@ -11,14 +11,14 @@
         <EditForm Model="modelo" OnSubmit="Ingresar">
             <div class="login-field">
                 <label for="login-usuario">Usuario</label>
-                <InputText id="login-usuario" class="login-input" @bind-Value="modelo.Nombre" @bind-Value:event="oninput"
-                           autocomplete="username" autofocus />
+                <input id="login-usuario" type="text" class="login-input" @bind="modelo.Nombre" @bind:event="oninput"
+                       autocomplete="username" autofocus />
             </div>
 
             <div class="login-field">
                 <label for="login-clave">Contraseña</label>
-                <InputText id="login-clave" type="password" class="login-input" @bind-Value="modelo.Contrasenia" @bind-Value:event="oninput"
-                           autocomplete="current-password" />
+                <input id="login-clave" type="password" class="login-input" @bind="modelo.Contrasenia" @bind:event="oninput"
+                       autocomplete="current-password" />
             </div>
 
             @if (!string.IsNullOrEmpty(error))
