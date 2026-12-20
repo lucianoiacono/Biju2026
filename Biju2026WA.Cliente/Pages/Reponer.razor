@@ -127,7 +127,8 @@
 
     protected override async Task OnInitializedAsync()
     {
-        var resVentas = await Http.GetAsync<List<VentaHistorialDTO>>("api/Ventas");
+        // El stock es compartido: el ritmo de ventas se calcula con lo vendido por todas
+        var resVentas = await Http.GetAsync<List<VentaHistorialDTO>>("api/Ventas/ritmo");
         var resProductos = await Http.GetAsync<List<ProductoDTO>>("api/Productos");
 
         if (resVentas.Error || resProductos.Error)

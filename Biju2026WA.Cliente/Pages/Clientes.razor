@@ -1,0 +1,188 @@
+@page "/clientes"
+@using Biju2026.Shared.DTO
+@using Biju2026.Servicios.servicioHTTP
+
+@inject IHttpServicio Http
+
+<PageTitle>Clientes</PageTitle>
+
+<div class="clientes-page">
+    <header class="page-header">
+        <p class="page-kicker">Ventas</p>
+        <h1 class="page-title">Clientes</h1>
+        <p class="page-subtitle">
+            Cargá a quien te consulta o te compra. Después lo elegís al registrar una venta.
+            Cada vendedora ve solo sus propios clientes.
+        </p>
+    </header>
+
+    <div class="contenido">
+        @if (!string.IsNullOrEmpty(mensajeExito))
+        {
+            <div class="aviso aviso--ok" role="status">@mensajeExito</div>
+        }
+
+        @if (!string.IsNullOrEmpty(mensajeError))
+        {
+            <div class="aviso aviso--error" role="alert">@mensajeError</div>
+        }
+
+        <div class="dos-columnas">
+            <section class="panel-card">
+                <div class="panel-card__header">
+                    <h2 class="panel-card__title">Nuevo cliente</h2>
+                    <p class="panel-card__hint">Solo el nombre y el celular son obligatorios.</p>
+                </div>
+                <div class="panel-card__body">
+                    <div class="campo">
+                        <label for="cliente-nombre">Nombre</label>
+                        <input id="cliente-nombre" class="entrada" @bind="nuevo.Nombre" autocomplete="off" />
+                    </div>
+                    <div class="campo">
+                        <label for="cliente-apellido">Apellido (opcional)</label>
+                        <input id="cliente-apellido" class="entrada" @bind="nuevo.Apellido" autocomplete="off" />
+                    </div>
+                    <div class="campo">
+                        <label for="cliente-celular">Celular / WhatsApp</label>
+                        <input id="cliente-celular" class="entrada" type="tel" @bind="nuevo.Celular" autocomplete="off" />
+                    </div>
+                    <div class="campo">
+                        <label for="cliente-mail">Mail (opcional)</label>
+                        <input id="cliente-mail" class="entrada" type="email" @bind="nuevo.Mail" autocomplete="off" />
+                    </div>
+                    <div class="campo">
+                        <label for="cliente-nota">Nota (opcional)</label>
+                        <input id="cliente-nota" class="entrada" @bind="nuevo.Nota" autocomplete="off" />
+                    </div>
+                    <button type="button" class="boton" disabled="@guardando" @onclick="Guardar">
+                        @(guardando ? "Guardando..." : "Guardar cliente")
+                    </button>
+                </div>
+            </section>
+
+            <section class="panel-card">
+                <div class="panel-card__header">
+                    <h2 class="panel-card__title">Mis clientes</h2>
+                    <p class="panel-card__hint">Buscá por nombre o por número para ver si ya lo cargaste.</p>
+                </div>
+                <div class="panel-card__body">
+                    <div class="campo">
+                        <input class="entrada" placeholder="Buscar..." @bind="busqueda" @bind:event="oninput" />
+                    </div>
+
+                    @if (cargando)
+                    {
+                        <p class="texto-suave">Cargando...</p>
+                    }
+                    else if (Filtrados.Count == 0)
+                    {
+                        <p class="texto-suave">@(clientes.Count == 0 ? "Todavía no cargaste ningún cliente." : "No hay clientes que coincidan con la búsqueda.")</p>
+                    }
+                    else
+                    {
+                        <div class="tabla-scroll">
+                            <table class="tabla">
+                                <thead>
+                                    <tr>
+                                        <th>Cliente</th>
+                                        <th>Celular</th>
+                                        <th>Nota</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var c in Filtrados)
+                                    {
+                                        <tr>
+                                            <td>@NombreCompleto(c)</td>
+                                            <td>@c.Celular</td>
+                                            <td class="texto-suave">@c.Nota</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+
+@code {
+    bool cargando = true;
+    bool guardando;
+    string mensajeError = "";
+    string mensajeExito = "";
+    string busqueda = "";
+
+    List<ClienteCompletoDTO> clientes = new List<ClienteCompletoDTO>();
+    ClienteCompletoDTO nuevo = new ClienteCompletoDTO();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Cargar();
+        cargando = false;
+    }
+
+    async Task Cargar()
+    {
+        var respuesta = await Http.GetAsync<List<ClienteCompletoDTO>>("api/Clientes");
+
+        if (respuesta.Error)
+            mensajeError = "No se pudieron cargar los clientes.";
+        else
+            clientes = (respuesta.Respuesta ?? new List<ClienteCompletoDTO>())
+                .OrderBy(c => c.Nombre).ThenBy(c => c.Apellido).ToList();
+    }
+
+    List<ClienteCompletoDTO> Filtrados
+    {
+        get
+        {
+            var texto = (busqueda ?? "").Trim();
+            if (texto.Length == 0)
+                return clientes;
+
+            return clientes.Where(c =>
+                NombreCompleto(c).Contains(texto, StringComparison.OrdinalIgnoreCase) ||
+                (c.Celular ?? "").Contains(texto, StringComparison.OrdinalIgnoreCase)).ToList();
+        }
+    }
+
+    static string NombreCompleto(ClienteCompletoDTO c)
+    {
+        return string.IsNullOrWhiteSpace(c.Apellido) ? c.Nombre : $"{c.Nombre} {c.Apellido}";
+    }
+
+    async Task Guardar()
+    {
+        mensajeError = "";
+        mensajeExito = "";
+
+        if (string.IsNullOrWhiteSpace(nuevo.Nombre) || string.IsNullOrWhiteSpace(nuevo.Celular))
+        {
+            mensajeError = "Completá el nombre y el celular.";
+            return;
+        }
+
+        nuevo.Nombre = nuevo.Nombre.Trim();
+        nuevo.Apellido = (nuevo.Apellido ?? "").Trim();
+        nuevo.Celular = nuevo.Celular.Trim();
+        nuevo.Mail = (nuevo.Mail ?? "").Trim();
+        nuevo.Nota = (nuevo.Nota ?? "").Trim();
+
+        guardando = true;
+        var respuesta = await Http.PostAsync<ClienteCompletoDTO, ClienteCompletoDTO>("api/Clientes", nuevo);
+        guardando = false;
+
+        if (respuesta.Error)
+        {
+            mensajeError = "No se pudo guardar el cliente. Revisá los datos.";
+            return;
+        }
+
+        mensajeExito = $"Cliente '{NombreCompleto(nuevo)}' guardado. Ya lo podés elegir en Nueva venta.";
+        nuevo = new ClienteCompletoDTO();
+        await Cargar();
+    }
+}

@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Biju2026.BD.Datos;
 using Biju2026.Repositorio;
+using Biju2026.Shared;
 using Biju2026.Shared.DTO;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -50,7 +51,8 @@ namespace Biju2026.server.Controllers
                 new[]
                 {
                     new Claim(ClaimTypes.NameIdentifier, usuario.Id.ToString()),
-                    new Claim(ClaimTypes.Name, usuario.Nombre)
+                    new Claim(ClaimTypes.Name, usuario.Nombre),
+                    new Claim(ClaimTypes.Role, usuario.Rol)
                 },
                 CookieAuthenticationDefaults.AuthenticationScheme);
 
@@ -63,7 +65,7 @@ namespace Biju2026.server.Controllers
                     ExpiresUtc = DateTimeOffset.UtcNow.Add(DuracionSesion)
                 });
 
-            return Ok(new SesionDTO { Autenticado = true, Nombre = usuario.Nombre });
+            return Ok(new SesionDTO { Autenticado = true, Nombre = usuario.Nombre, Rol = usuario.Rol });
         }
 
         // POST: api/Auth/logout
@@ -82,7 +84,12 @@ namespace Biju2026.server.Controllers
         public ActionResult<SesionDTO> Me()
         {
             if (User.Identity?.IsAuthenticated == true)
-                return Ok(new SesionDTO { Autenticado = true, Nombre = User.Identity.Name ?? string.Empty });
+                return Ok(new SesionDTO
+                {
+                    Autenticado = true,
+                    Nombre = User.Identity.Name ?? string.Empty,
+                    Rol = User.FindFirst(ClaimTypes.Role)?.Value ?? string.Empty
+                });
 
             return Ok(new SesionDTO { Autenticado = false });
         }

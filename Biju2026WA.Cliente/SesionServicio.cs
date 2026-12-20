@@ -26,6 +26,8 @@ namespace Biju2026WA.Cliente
 
         public string Nombre => Actual.Nombre;
 
+        public bool EsAdmin => Actual.EsAdmin;
+
         public event Action? Cambio;
 
         // Pregunta al servidor si la sesión sigue abierta

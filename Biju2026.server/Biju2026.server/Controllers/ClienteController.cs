@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Biju2026.BD.Datos;
 using Biju2026.BD.Datos.Entity;
 using Biju2026.Repositorio;
+using Biju2026.server.Seguridad;
 
 namespace Biju2026.server.Controllers
 {
@@ -23,14 +24,15 @@ namespace Biju2026.server.Controllers
         [HttpGet]
         public async Task<ActionResult<List<Cliente>>> Get()
         {
-            return await _repositorio.Select();
+            // La vendedora recibe solo sus clientes; el admin, todos
+            return await _repositorio.SelectDe(User.FiltroDeUsuario());
         }
 
         [HttpGet("{id}")]
         public async Task<ActionResult<Cliente>> GetById(int id)
         {
             var cliente = await _repositorio.SelectById(id);
-            if (cliente == null) return NotFound();
+            if (cliente == null || !PuedeVer(cliente)) return NotFound();
 
             return cliente;
         }
@@ -38,8 +40,21 @@ namespace Biju2026.server.Controllers
         [HttpPost]
         public async Task<ActionResult<Cliente>> Post(Cliente cliente)
         {
+            var usuarioId = User.UsuarioId();
+            if (usuarioId == null)
+                return Unauthorized();
+
+            // El cliente queda a nombre de quien lo carga, sin importar lo que mande el navegador
+            cliente.Id = 0;
+            cliente.UsuarioId = usuarioId;
+
             var nuevoCliente = await _repositorio.Insert(cliente);
             return Ok(nuevoCliente);
+        }
+
+        private bool PuedeVer(Cliente cliente)
+        {
+            return User.EsAdmin() || cliente.UsuarioId == User.UsuarioId();
         }
     }
     //[ApiController]

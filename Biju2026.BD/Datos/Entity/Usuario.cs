@@ -12,5 +12,9 @@ namespace Biju2026.BD.Datos.Entity
         public string Nombre { get; set; } = string.Empty;
         [Required(ErrorMessage = "La contraseña es obligatoria.")]
         public string Contrasenia { get; set; } = string.Empty;
+
+        // "Admin" o "Vendedora" (ver Biju2026.Shared.Roles)
+        [MaxLength(20)]
+        public string Rol { get; set; } = "Vendedora";
     }
 }
