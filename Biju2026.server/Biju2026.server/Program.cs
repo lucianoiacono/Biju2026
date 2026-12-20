@@ -83,6 +83,10 @@ builder.Services.AddScoped(typeof(IRepositorio<>), typeof(Repositorio<>));
 
 var app = builder.Build();
 
+// Solo para diagnosticar el hosting: si Diagnostico:MostrarErrores = true se muestra el error real.
+// Dejarlo en false (o sin escribir) en el uso normal.
+string? errorDeArranque = null;
+
 using (var alcance = app.Services.CreateScope())
 {
     var db = alcance.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -98,6 +102,7 @@ using (var alcance = app.Services.CreateScope())
         catch (Exception ex)
         {
             app.Logger.LogError(ex, "No se pudieron crear o actualizar las tablas de la base de datos.");
+            errorDeArranque = "Al crear las tablas: " + ex.Message;
         }
     }
 
@@ -120,6 +125,12 @@ else
     {
         contexto.Response.StatusCode = StatusCodes.Status500InternalServerError;
         contexto.Response.ContentType = "text/plain; charset=utf-8";
+        if (app.Configuration.GetValue<bool>("Diagnostico:MostrarErrores"))
+        {
+            var detalle = contexto.Features.Get<Microsoft.AspNetCore.Diagnostics.IExceptionHandlerFeature>()?.Error;
+            await contexto.Response.WriteAsync("DIAGNOSTICO (apagar al terminar)\n\n" + errorDeArranque + "\n\n" + detalle);
+            return;
+        }
         await contexto.Response.WriteAsync("Ocurrió un error. Probá de nuevo en unos minutos.");
     }));
     app.UseHsts();
