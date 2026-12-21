@@ -82,6 +82,99 @@ namespace Biju2026.server.Controllers
         }
         #endregion
 
+        #region foto
+        private const long LimiteFotoBytes = 5 * 1024 * 1024;
+        private const string CarpetaFotos = "img/productos";
+
+        // Recibe la foto de un producto, la guarda dentro del sitio y la deja asociada al producto.
+        [HttpPost("{id:int}/foto")]
+        [RequestSizeLimit(6 * 1024 * 1024)]
+        public async Task<ActionResult> SubirFoto(
+            int id,
+            IFormFile? foto,
+            [FromServices] AppDbContext db,
+            [FromServices] IWebHostEnvironment entorno)
+        {
+            if (foto == null || foto.Length == 0)
+                return BadRequest("No llegó ninguna foto.");
+
+            if (foto.Length > LimiteFotoBytes)
+                return BadRequest("La foto pesa demasiado (máximo 5 MB).");
+
+            var producto = await db.Productos.FirstOrDefaultAsync(p => p.Id == id);
+            if (producto == null)
+                return NotFound("No se encontró el producto.");
+
+            // No se confía en el nombre ni en el tipo que dice el navegador: se mira el contenido
+            var cabecera = new byte[12];
+            int leidos;
+            await using (var lectura = foto.OpenReadStream())
+            {
+                leidos = await lectura.ReadAsync(cabecera.AsMemory(0, cabecera.Length));
+            }
+
+            var extension = ExtensionSegunContenido(cabecera, leidos);
+            if (extension == null)
+                return BadRequest("El archivo no es una foto válida. Usá JPG, PNG o WEBP.");
+
+            var raiz = entorno.WebRootPath ?? Path.Combine(entorno.ContentRootPath, "wwwroot");
+            var carpeta = Path.Combine(raiz, "img", "productos");
+            Directory.CreateDirectory(carpeta);
+
+            var nombreArchivo = $"p{id}-{Guid.NewGuid():N}{extension}";
+            await using (var destino = System.IO.File.Create(Path.Combine(carpeta, nombreArchivo)))
+            {
+                await foto.CopyToAsync(destino);
+            }
+
+            // Si el producto ya tenía una foto subida desde el panel, se borra la anterior.
+            // Las fotos que vinieron con el sitio (anillo.jpg, etc.) no se tocan.
+            BorrarFotoSubida(producto.ImagenUrl, id, carpeta);
+
+            producto.ImagenUrl = $"{CarpetaFotos}/{nombreArchivo}";
+            await db.SaveChangesAsync();
+
+            return Ok(new { imagenUrl = producto.ImagenUrl });
+        }
+
+        private static string? ExtensionSegunContenido(byte[] b, int largo)
+        {
+            if (largo >= 3 && b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF)
+                return ".jpg";
+
+            if (largo >= 4 && b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E && b[3] == 0x47)
+                return ".png";
+
+            // WEBP: "RIFF" + 4 bytes de tamaño + "WEBP"
+            if (largo >= 12 && b[0] == 'R' && b[1] == 'I' && b[2] == 'F' && b[3] == 'F'
+                && b[8] == 'W' && b[9] == 'E' && b[10] == 'B' && b[11] == 'P')
+                return ".webp";
+
+            return null;
+        }
+
+        private static void BorrarFotoSubida(string? imagenUrl, int id, string carpeta)
+        {
+            if (string.IsNullOrWhiteSpace(imagenUrl) || !imagenUrl.StartsWith(CarpetaFotos + "/"))
+                return;
+
+            var nombre = Path.GetFileName(imagenUrl);
+            if (!nombre.StartsWith($"p{id}-"))
+                return;
+
+            try
+            {
+                var ruta = Path.Combine(carpeta, nombre);
+                if (System.IO.File.Exists(ruta))
+                    System.IO.File.Delete(ruta);
+            }
+            catch (IOException)
+            {
+                // Si no se puede borrar la foto vieja, no pasa nada: la nueva ya quedó guardada.
+            }
+        }
+        #endregion
+
         #region delete
         [HttpDelete("{id}")]
         public async Task<ActionResult> Delete(int id)
