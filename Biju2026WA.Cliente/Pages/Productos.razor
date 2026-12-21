@@ -58,6 +58,12 @@
                         </div>
 
                         <div class="field-group">
+                            <label class="field-label" for="producto-categoria">Categoría</label>
+                            <input id="producto-categoria" class="form-control form-control-minimal" placeholder="Ej: Aros"
+                                   @bind="productoForm.Categoria" />
+                        </div>
+
+                        <div class="field-group">
                             <label class="field-label" for="producto-precio">Precio</label>
                             <input id="producto-precio" type="number" min="0" step="0.01" class="form-control form-control-minimal"
                                    @bind="productoForm.Precio" />
@@ -67,6 +73,17 @@
                             <label class="field-label" for="producto-stock">Stock</label>
                             <input id="producto-stock" type="number" min="0" step="1" class="form-control form-control-minimal"
                                    @bind="productoForm.Stock" />
+                        </div>
+
+                        <div class="field-group">
+                            <label class="field-label" for="foto-producto">Foto</label>
+                            @if (!string.IsNullOrEmpty(fotoPrevia) || !string.IsNullOrWhiteSpace(productoForm.ImagenUrl))
+                            {
+                                <img class="foto-previa" src="@(fotoPrevia ?? UrlFoto(productoForm.ImagenUrl))" alt="Foto del producto" />
+                            }
+                            <input id="foto-producto" type="file" class="form-control form-control-minimal"
+                                   accept="image/jpeg,image/png,image/webp" @onchange="AlElegirFoto" />
+                            <p class="form-footnote">La foto se sube al tocar "@(modoEdicion ? "Guardar cambios" : "Crear producto")".</p>
                         </div>
 
                         <div class="form-actions">
@@ -129,12 +146,18 @@
                                             var stockBajo = !sinStock && producto.Stock <= limiteStockBajo;
                                             <tr class="@(sinStock || stockBajo ? "row-stock-bajo" : string.Empty)">
                                                 <td>
-                                                    <div class="product-name-wrap">
-                                                        <span class="product-name">@producto.Nombre</span>
-                                                        @if (!string.IsNullOrWhiteSpace(producto.Categoria))
+                                                    <div class="producto-celda">
+                                                        @if (!string.IsNullOrWhiteSpace(producto.ImagenUrl))
                                                         {
-                                                            <span class="product-category">@producto.Categoria</span>
+                                                            <img class="foto-mini" src="@UrlFoto(producto.ImagenUrl)" alt="" loading="lazy" />
                                                         }
+                                                        <div class="product-name-wrap">
+                                                            <span class="product-name">@producto.Nombre</span>
+                                                            @if (!string.IsNullOrWhiteSpace(producto.Categoria))
+                                                            {
+                                                                <span class="product-category">@producto.Categoria</span>
+                                                            }
+                                                        </div>
                                                     </div>
                                                 </td>
                                                 <td class="text-end">$@producto.Precio.ToString("N2", Formato.Arg)</td>
@@ -183,6 +206,7 @@
     private string mensajeError = string.Empty;
     private string mensajeExito = string.Empty;
     private int limiteStockBajo = 5;
+    private string? fotoPrevia;
     private const string LimiteStockBajoStorageKey = "biju2026.limiteStockBajo";
 
     protected override async Task OnInitializedAsync()
@@ -271,6 +295,9 @@
         productoForm.Nombre = productoForm.Nombre.Trim();
         productoForm.Categoria = productoForm.Categoria?.Trim() ?? string.Empty;
 
+        int? idGuardado = null;
+        var textoExito = string.Empty;
+
         if (modoEdicion)
         {
             var response = await HttpCliente.PutAsJsonAsync($"api/Productos/{productoForm.Id}", productoForm);
@@ -280,10 +307,8 @@
             }
             else
             {
-                mensajeExito = "Producto actualizado correctamente.";
-                productoForm = NuevoFormulario();
-                modoEdicion = false;
-                await CargarProductos();
+                idGuardado = productoForm.Id;
+                textoExito = "Producto actualizado correctamente.";
             }
         }
         else
@@ -291,23 +316,71 @@
             productoForm.Id = 0;
             productoForm.Activo = true;
             var respuesta = await Http.PostAsync<ProductoDTO, ProductoDTO>("api/Productos", productoForm);
-            if (respuesta.Error)
+            if (respuesta.Error || respuesta.Respuesta == null)
             {
                 mensajeError = "No se pudo crear el producto. " + ObtenerDetalleError(respuesta.MensajeError);
             }
             else
             {
-                mensajeExito = "Producto creado correctamente.";
-                productoForm = NuevoFormulario();
-                await CargarProductos();
+                idGuardado = respuesta.Respuesta.Id;
+                textoExito = "Producto creado correctamente.";
             }
+        }
+
+        if (idGuardado is int id)
+        {
+            // Si se eligió una foto, se sube ahora que el producto ya existe
+            if (!string.IsNullOrEmpty(fotoPrevia))
+            {
+                var errorFoto = await JS.InvokeAsync<string>("safetyPin.subirFoto", "foto-producto", $"api/Productos/{id}/foto");
+                if (!string.IsNullOrEmpty(errorFoto))
+                {
+                    mensajeError = "El producto se guardó, pero la foto no se pudo subir: " + errorFoto;
+                    textoExito = string.Empty;
+                }
+            }
+
+            mensajeExito = textoExito;
+            await LimpiarFoto();
+            productoForm = NuevoFormulario();
+            modoEdicion = false;
+            await CargarProductos();
         }
 
         guardando = false;
     }
 
-    private void EditarProducto(ProductoDTO producto)
+    private async Task AlElegirFoto()
     {
+        fotoPrevia = await JS.InvokeAsync<string?>("safetyPin.previa", "foto-producto");
+    }
+
+    private async Task LimpiarFoto()
+    {
+        fotoPrevia = null;
+        await JS.InvokeVoidAsync("safetyPin.limpiar", "foto-producto");
+    }
+
+    // Las fotos se guardan como "img/productos/anillo.jpg" (dentro del sitio) o como un enlace completo
+    private static string UrlFoto(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            return string.Empty;
+        }
+
+        url = url.Trim();
+        if (url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+        {
+            return url;
+        }
+
+        return "/" + url.TrimStart('/');
+    }
+
+    private async Task EditarProducto(ProductoDTO producto)
+    {
+        await LimpiarFoto();
         mensajeError = string.Empty;
         mensajeExito = string.Empty;
         modoEdicion = true;
@@ -323,8 +396,9 @@
         };
     }
 
-    private void CancelarEdicion()
+    private async Task CancelarEdicion()
     {
+        await LimpiarFoto();
         mensajeError = string.Empty;
         mensajeExito = string.Empty;
         modoEdicion = false;
